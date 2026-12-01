@@ -1,43 +1,105 @@
 import { useEffect, useRef, useState } from 'react'
-import { Download, FileJson, Music2, Play, Square } from 'lucide-react'
-import { arrangementToJson, arrangementToMidi, type Arrangement } from '../lib/arrangement'
+import { DrumMachine, Soundfont, renderOffline } from 'smplr'
+import { Download, FileJson, LoaderCircle, Play, Square, Volume2 } from 'lucide-react'
+import { arrangementToJson, arrangementToMidi, type Arrangement, type ArrangementTrack } from '../lib/arrangement'
 
-type Props={arrangement:Arrangement;savedId:string;saving?:boolean}
-export default function ArrangementStudio({arrangement,savedId,saving=false}:Props){
- const [playing,setPlaying]=useState(false)
+type Instrument = ReturnType<typeof Soundfont>
+type DrumKit = ReturnType<typeof DrumMachine>
+
+function drumSample(pitch:number):string {
+  if (pitch === 36) return 'kick'
+  if (pitch === 38 || pitch === 39) return 'snare'
+  if (pitch === 46 || pitch === 70) return 'open-hat'
+  return 'closed-hat'
+}
+function scheduleTrack(instrument:Instrument, track:ArrangementTrack, startAt:number, gain:number) {
+  for (const note of track.notes) instrument.start({note:note.pitch,time:startAt+note.start,duration:note.duration,velocity:Math.round(note.velocity*gain)})
+}
+function scheduleDrums(kit:DrumKit, track:ArrangementTrack, startAt:number) {
+  for (const note of track.notes) kit.start({note:drumSample(note.pitch),time:startAt+note.start,velocity:note.velocity})
+}
+function downloadBlob(blob:Blob, filename:string) {
+  const url=URL.createObjectURL(blob),anchor=document.createElement('a')
+  anchor.href=url;anchor.download=filename;anchor.click()
+  window.setTimeout(()=>URL.revokeObjectURL(url),1500)
+}
+async function renderArrangementWav(arrangement:Arrangement):Promise<Blob> {
+  const result=await renderOffline(async context=>{
+    const lead=Soundfont(context,{instrument:'music_box',kit:'FluidR3_GM'})
+    const chords=Soundfont(context,{instrument:'pad_2_warm',kit:'FluidR3_GM'})
+    const bass=Soundfont(context,{instrument:'synth_bass_1',kit:'FluidR3_GM'})
+    const drums=DrumMachine(context,{instrument:'TR-808'})
+    await Promise.all([lead.ready,chords.ready,bass.ready,drums.ready])
+    lead.output.volume=94;chords.output.volume=66;bass.output.volume=88;drums.output.volume=90
+    for(const track of arrangement.tracks){
+      if(track.role==='lead')scheduleTrack(lead,track,.08,1)
+      if(track.role==='chords')scheduleTrack(chords,track,.08,.78)
+      if(track.role==='bass')scheduleTrack(bass,track,.08,.9)
+      if(track.role==='drums')scheduleDrums(drums,track,.08)
+    }
+  },{duration:arrangement.durationSeconds+1.5,sampleRate:44100,channels:2})
+  return result.toWav16()
+}
+type Props={arrangement:Arrangement;savedId:string}
+export default function ArrangementStudio({arrangement,savedId}:Props){
+ const [playing,setPlaying]=useState(false),[busy,setBusy]=useState(false),[status,setStatus]=useState('')
  const contextRef=useRef<AudioContext|null>(null)
- const nodesRef=useRef<OscillatorNode[]>([])
+ const instrumentsRef=useRef<{lead:Instrument;chords:Instrument;bass:Instrument;drums:DrumKit}|null>(null)
  const timerRef=useRef<number|undefined>(undefined)
- function stop(){nodesRef.current.forEach(node=>{try{node.stop()}catch{}});nodesRef.current=[];if(timerRef.current)window.clearTimeout(timerRef.current);setPlaying(false)}
- async function play(){
-  stop()
-  const Ctx=window.AudioContext
-  const ctx=contextRef.current??new Ctx()
-  contextRef.current=ctx
-  if(ctx.state==='suspended')await ctx.resume()
-  const start=ctx.currentTime+.12
-  for(const track of arrangement.tracks){
-   for(const note of track.notes){
-    const osc=ctx.createOscillator(),gain=ctx.createGain()
-    osc.type=track.role==='bass'?'sawtooth':track.role==='lead'?'triangle':track.role==='drums'?'square':'sine'
-    osc.frequency.value=track.role==='drums'?(note.pitch===36?78:note.pitch===38?180:note.pitch===70?850:520):440*Math.pow(2,(note.pitch-69)/12)
-    const at=start+note.start, duration=Math.min(note.duration,2)
-    const volume=(note.velocity/127)*(track.role==='drums'?.07:track.role==='bass'?.055:.035)
-    gain.gain.setValueAtTime(.0001,at);gain.gain.exponentialRampToValueAtTime(Math.max(.0002,volume),at+.012);gain.gain.setValueAtTime(Math.max(.0002,volume),at+Math.max(.02,duration-.025));gain.gain.exponentialRampToValueAtTime(.0001,at+duration)
-    osc.connect(gain);gain.connect(ctx.destination);osc.start(at);osc.stop(at+duration+.03);nodesRef.current.push(osc)
-   }
-  }
-  setPlaying(true)
-  timerRef.current=window.setTimeout(()=>{nodesRef.current=[];setPlaying(false)},(arrangement.durationSeconds+.5)*1000)
+ function stop(){
+  if(timerRef.current)window.clearTimeout(timerRef.current)
+  const loaded=instrumentsRef.current
+  loaded?.lead.stop();loaded?.chords.stop();loaded?.bass.stop();loaded?.drums.stop()
+  setPlaying(false);setStatus('')
  }
- useEffect(()=>()=>{stop();void contextRef.current?.close()},[])
- function download(blob:Blob,name:string){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();window.setTimeout(()=>URL.revokeObjectURL(url),1000)}
+ async function loadInstruments(context:AudioContext){
+  const lead=Soundfont(context,{instrument:'music_box',kit:'FluidR3_GM'})
+  const chords=Soundfont(context,{instrument:'pad_2_warm',kit:'FluidR3_GM'})
+  const bass=Soundfont(context,{instrument:'synth_bass_1',kit:'FluidR3_GM'})
+  const drums=DrumMachine(context,{instrument:'TR-808'})
+  await Promise.all([lead.ready,chords.ready,bass.ready,drums.ready])
+  lead.output.volume=94;chords.output.volume=66;bass.output.volume=88;drums.output.volume=90
+  return {lead,chords,bass,drums}
+ }
+ async function play(){
+  stop();setBusy(true);setStatus('Loading sampled instruments…')
+  try{
+   const context=contextRef.current??new window.AudioContext()
+   contextRef.current=context
+   if(context.state==='suspended')await context.resume()
+   const loaded=instrumentsRef.current??await loadInstruments(context)
+   instrumentsRef.current=loaded
+   const startAt=context.currentTime+.15
+   for(const track of arrangement.tracks){
+    if(track.role==='lead')scheduleTrack(loaded.lead,track,startAt,1)
+    if(track.role==='chords')scheduleTrack(loaded.chords,track,startAt,.78)
+    if(track.role==='bass')scheduleTrack(loaded.bass,track,startAt,.9)
+    if(track.role==='drums')scheduleDrums(loaded.drums,track,startAt)
+   }
+   setPlaying(true);setStatus('Playing sampled instruments')
+   timerRef.current=window.setTimeout(stop,(arrangement.durationSeconds+1)*1000)
+  }catch(error){setStatus(error instanceof Error?error.message:'Could not load samples. Check your internet connection and try again.')}
+  finally{setBusy(false)}
+ }
+ async function exportWav(){
+  setBusy(true);setStatus('Loading samples and rendering WAV…')
+  try{const wav=await renderArrangementWav(arrangement);downloadBlob(wav,'voc-engine-instrumental.wav');setStatus('WAV render complete · 16-bit stereo · 44.1 kHz')}
+  catch(error){setStatus(error instanceof Error?error.message:'WAV rendering failed. Please try again.')}
+  finally{setBusy(false)}
+ }
+ useEffect(()=>()=>{if(timerRef.current)window.clearTimeout(timerRef.current);const loaded=instrumentsRef.current;loaded?.lead.stop();loaded?.chords.stop();loaded?.bass.stop();loaded?.drums.stop();void contextRef.current?.close()},[])
  return <section className="panel arrangement-panel">
-  <div className="panel-heading"><div className="step">05</div><div><h2>Instrumental arrangement</h2><p>Melody-led accompaniment · MIDI arrangement draft</p></div><span className="required">SAVED</span></div>
+  <div className="panel-heading"><div className="step">05</div><div><h2>Instrumental arrangement</h2><p>Sampled instruments · melody-led MIDI arrangement</p></div><span className="required">SAVED</span></div>
   <div className="arrangement-stats"><div><small>TEMPO</small><b>{arrangement.tempoBpm} BPM</b></div><div><small>KEY ESTIMATE</small><b>{arrangement.keySignature}</b></div><div><small>LENGTH</small><b>{arrangement.durationSeconds.toFixed(1)}s</b></div><div><small>TRACKS</small><b>{arrangement.tracks.length}</b></div></div>
   <div className="chord-row"><small>CHORD PROGRESSION</small><div>{arrangement.chords.map((chord,i)=><span key={i}>{chord.symbol}</span>)}</div></div>
-  <div className="arrangement-tracks">{arrangement.tracks.map(track=><div className="arrangement-track" key={track.role}><span className={'track-dot '+track.role}/><div><b>{track.name}</b><small>{track.notes.length} MIDI events · {track.role==='lead'?'Original reviewed melody':track.role==='drums'?'Percussion pattern':'Generated accompaniment'}</small></div></div>)}</div>
-  <div className="bottom-actions arrangement-actions"><button className="generate-btn" onClick={playing?stop:play}>{playing?<Square size={15}/>:<Play size={15}/>} {playing?'Stop preview':'Play arrangement preview'}</button><button className="generate-btn" onClick={()=>download(arrangementToMidi(arrangement),'voc-engine-arrangement.mid')}><Download size={15}/> Export MIDI</button><button className="generate-btn" onClick={()=>download(arrangementToJson(arrangement),'voc-engine-arrangement.json')}><FileJson size={15}/> Export JSON</button></div>
-  <p className="pipeline-note">Saved arrangement: <code>{savedId}</code>. The lead notes are carried into their own MIDI track. Preview uses simple browser synthesised tones; export the MIDI to a music workstation for instrument sounds and further editing. This is not a rendered or AI-generated audio beat.</p>
+  <div className="arrangement-tracks">{arrangement.tracks.map(track=><div className="arrangement-track" key={track.role}><span className={'track-dot '+track.role}/><div><b>{track.name}</b><small>{track.notes.length} MIDI events · {track.role==='lead'?'Original reviewed melody':track.role==='drums'?'TR-808 drum samples':'Sampled accompaniment'}</small></div></div>)}</div>
+  <div className="bottom-actions arrangement-actions">
+   <button className="generate-btn" onClick={playing?stop:play} disabled={busy}>{busy?<LoaderCircle size={15} className="spin"/>:playing?<Square size={15}/>:<Play size={15}/>} {busy?'Preparing…':playing?'Stop preview':'Play sampled preview'}</button>
+   <button className="generate-btn" onClick={exportWav} disabled={busy}><Volume2 size={15}/> Render WAV</button>
+   <button className="generate-btn" onClick={()=>downloadBlob(arrangementToMidi(arrangement),'voc-engine-arrangement.mid')} disabled={busy}><Download size={15}/> Export MIDI</button>
+   <button className="generate-btn" onClick={()=>downloadBlob(arrangementToJson(arrangement),'voc-engine-arrangement.json')} disabled={busy}><FileJson size={15}/> Export JSON</button>
+  </div>
+  {status&&<p className="pipeline-note" role="status">{status}</p>}
+  <p className="pipeline-note">Saved arrangement: <code>{savedId}</code>. The lead track uses the reviewed melody notes. Preview and WAV export use sampled soundfont instruments and a sampled TR-808 kit. Samples load from external sample hosts, so an internet connection is required. This is a sample-based MIDI render, not yet the final AI beat-generation engine.</p>
  </section>
 }
