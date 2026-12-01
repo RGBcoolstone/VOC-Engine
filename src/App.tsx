@@ -2,7 +2,7 @@ import { FormEvent, useEffect, useRef, useState } from 'react'
 import { AudioLines, ArrowUpRight, ChevronDown, CircleHelp, Clock3, Disc3, FileAudio2, Library, LogIn, LogOut, Mic, Radio, Settings2, SlidersHorizontal, Sparkles, Upload, WandSparkles, X } from 'lucide-react'
 import type { User } from '@supabase/supabase-js'
 import { supabase } from './lib/supabase'
-import { transcribeMelody, type TranscriptionResult } from './lib/transcription'
+import type { TranscriptionResult } from './lib/transcription'
 import MelodyNoteReview from './components/MelodyNoteReview'
 import ArrangementStudio from './components/ArrangementStudio'
 import { createArrangement, type Arrangement } from './lib/arrangement'
@@ -232,6 +232,7 @@ export default function App() {
         if (downloadError || !blob) throw downloadError || new Error('Could not download your private audio sample.')
         audioFile = new File([blob], input.original_filename || 'melody-audio', { type: input.mime_type || blob.type || 'audio/wav' })
       }
+      const { transcribeMelody } = await import('./lib/transcription')
       const result = await transcribeMelody(audioFile, setTranscriptionProgress)
       const status = 'needs_review'
       const { data: saved, error: saveError } = await supabase.from('melody_transcriptions').insert({
