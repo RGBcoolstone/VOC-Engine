@@ -1,16 +1,53 @@
-import { useRef, useState } from 'react'
-import { AudioLines, ArrowUpRight, ChevronDown, CircleHelp, Clock3, Disc3, FileAudio2, Library, Mic, Radio, Settings2, Sparkles, Upload, WandSparkles, X } from 'lucide-react'
+import { FormEvent, useEffect, useRef, useState } from 'react'
+import { AudioLines, ArrowUpRight, ChevronDown, CircleHelp, Clock3, Disc3, FileAudio2, Library, LogIn, LogOut, Mic, Radio, Settings2, Sparkles, Upload, WandSparkles, X } from 'lucide-react'
+import type { User } from '@supabase/supabase-js'
+import { supabase } from './lib/supabase'
 
 const genres = ['Trap', 'Hip-Hop', 'Afrobeats', 'R&B', 'Drill', 'Amapiano', 'Pop', 'Rock']
 const moods = ['Dreamy', 'Dark', 'Energetic', 'Melancholic', 'Confident', 'Chill']
+type SavedProject = { id: string; title: string; genre: string | null; mood: string | null; created_at: string }
 
 export default function App() {
   const [genre, setGenre] = useState('Trap')
   const [mood, setMood] = useState('Dark')
+  const [direction, setDirection] = useState('')
+  const [title, setTitle] = useState('Untitled beat')
   const [file, setFile] = useState<File | null>(null)
   const [recording, setRecording] = useState(false)
   const [notice, setNotice] = useState('')
+  const [user, setUser] = useState<User | null>(null)
+  const [authOpen, setAuthOpen] = useState(false)
+  const [authMode, setAuthMode] = useState<'signin' | 'signup'>('signup')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [displayName, setDisplayName] = useState('')
+  const [authBusy, setAuthBusy] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [libraryOpen, setLibraryOpen] = useState(false)
+  const [projects, setProjects] = useState<SavedProject[]>([])
   const fileRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    if (!supabase) return
+    supabase.auth.getSession().then(({ data }) => setUser(data.session?.user ?? null))
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUser(session?.user ?? null)
+    })
+    return () => listener.subscription.unsubscribe()
+  }, [])
+
+  useEffect(() => {
+    if (!supabase || !user) { setProjects([]); return }
+    void supabase.from('profiles').upsert({
+      id: user.id,
+      display_name: user.user_metadata?.display_name || user.email?.split('@')[0] || 'Artist',
+    }, { onConflict: 'id' })
+    void supabase.from('projects').select('id,title,genre,mood,created_at').order('created_at', { ascending: false })
+      .then(({ data, error }) => {
+        if (error) setNotice('Could not load your library: ' + error.message)
+        else setProjects((data ?? []) as SavedProject[])
+      })
+  }, [user])
 
   function chooseFile(next?: File) {
     if (!next) return
@@ -18,8 +55,83 @@ export default function App() {
     if (next.size > 20 * 1024 * 1024) return setNotice('The sample must be smaller than 20 MB.')
     setFile(next); setNotice('')
   }
-  function requestGeneration() {
-    setNotice('The studio interface is ready. Audio generation will become available after a melody-conditioned model is connected.')
+
+  async function handleAuth(event: FormEvent) {
+    event.preventDefault()
+    if (!supabase) return setNotice('Supabase is not configured in this deployment.')
+    setAuthBusy(true); setNotice('')
+    try {
+      if (authMode === 'signup') {
+        const { data, error } = await supabase.auth.signUp({
+          email, password,
+          options: { data: { display_name: displayName.trim() } },
+        })
+        if (error) throw error
+        if (!data.session) {
+          setNotice('Account created. Check your email for the confirmation link, then sign in.')
+          setAuthMode('signin')
+        } else {
+          setAuthOpen(false)
+          setNotice('Your account is ready. Welcome to VOC-Engine.')
+        }
+      } else {
+        const { error } = await supabase.auth.signInWithPassword({ email, password })
+        if (error) throw error
+        setAuthOpen(false); setNotice('You are signed in.')
+      }
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : 'Authentication failed. Please try again.')
+    } finally { setAuthBusy(false) }
+  }
+
+  async function saveProject() {
+    if (!supabase) return setNotice('Supabase is not configured in this deployment.')
+    if (!user) { setAuthOpen(true); setAuthMode('signup'); return setNotice('Create an account or sign in to save your melody.') }
+    setSaving(true); setNotice('')
+    try {
+      const { data: project, error: projectError } = await supabase.from('projects').insert({
+        user_id: user.id,
+        title: title.trim() || 'Untitled beat',
+        genre,
+        mood,
+        prompt: direction.trim() || null,
+      }).select('id,title,genre,mood,created_at').single()
+      if (projectError) throw projectError
+
+      if (file) {
+        const extension = file.name.split('.').pop()?.toLowerCase().replace(/[^a-z0-9]/g, '') || 'audio'
+        const storagePath = user.id + '/' + project.id + '/' + crypto.randomUUID() + '.' + extension
+        const { error: uploadError } = await supabase.storage.from('voc-audio').upload(storagePath, file, {
+          contentType: file.type,
+          cacheControl: '3600',
+          upsert: false,
+        })
+        if (uploadError) throw uploadError
+        const { error: inputError } = await supabase.from('audio_inputs').insert({
+          project_id: project.id,
+          user_id: user.id,
+          storage_path: storagePath,
+          original_filename: file.name,
+          mime_type: file.type,
+          file_size_bytes: file.size,
+        })
+        if (inputError) {
+          await supabase.storage.from('voc-audio').remove([storagePath])
+          throw inputError
+        }
+      }
+      setProjects(current => [project as SavedProject, ...current])
+      setNotice(file ? 'Project and melody saved securely to your library.' : 'Project saved. Add a melody sample whenever you are ready.')
+      setLibraryOpen(true)
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : 'Could not save this project.')
+    } finally { setSaving(false) }
+  }
+
+  async function signOut() {
+    if (!supabase) return
+    const { error } = await supabase.auth.signOut()
+    setNotice(error ? error.message : 'You have signed out.')
   }
 
   return <div className="app-shell">
@@ -27,18 +139,19 @@ export default function App() {
       <a className="brand" href="#"><span className="brand-mark"><AudioLines size={21}/></span><span>VOC<span className="brand-accent">.</span>ENGINE</span></a>
       <div className="side-label">WORKSPACE</div>
       <a className="nav-item active"><WandSparkles size={17}/> Create <span className="nav-dot"/></a>
-      <a className="nav-item" onClick={() => setNotice('Your saved projects will appear here once accounts and project storage are connected.')}><Library size={17}/> My Library</a>
+      <a className={`nav-item ${libraryOpen ? 'active' : ''}`} onClick={() => setLibraryOpen(!libraryOpen)}><Library size={17}/> My Library <span className="library-count">{projects.length || ''}</span></a>
       <a className="nav-item" onClick={() => setNotice('Explore will arrive in a future release.')}><Radio size={17}/> Explore <span className="soon">SOON</span></a>
       <div className="side-bottom">
         <div className="upgrade-card"><div className="upgrade-icon"><Sparkles size={16}/></div><b>Make something<br/>that sounds like you.</b><p>Your melody is the starting point.</p><div className="mini-wave">{Array.from({length:24},(_,i)=><i key={i} style={{height:`${8+(i*13)%25}px`}}/>)}</div></div>
         <a className="nav-item muted" onClick={() => setNotice('Help and documentation are being prepared.')}><CircleHelp size={17}/> Help centre</a>
-        <a className="nav-item muted" onClick={() => setNotice('Settings will be available when accounts are added.')}><Settings2 size={17}/> Settings</a>
-        <div className="profile"><div className="avatar">V</div><div><b>Artist workspace</b><small>Guest session</small></div><ChevronDown size={15}/></div>
+        <a className="nav-item muted" onClick={() => setNotice('Settings will be available in a future release.')}><Settings2 size={17}/> Settings</a>
+        <div className="profile"><div className="avatar">{user ? (user.email?.[0]?.toUpperCase() || 'A') : 'V'}</div><div><b>{user?.user_metadata?.display_name || user?.email || 'Guest session'}</b><small>{user ? 'Signed in' : 'Sign in to save projects'}</small></div>{user ? <button className="profile-action" onClick={signOut} aria-label="Sign out"><LogOut size={15}/></button> : <button className="profile-action" onClick={()=>{setAuthMode('signup');setAuthOpen(true)}} aria-label="Sign in"><LogIn size={15}/></button>}</div>
       </div>
     </aside>
     <main className="main">
-      <header className="topbar"><div className="breadcrumb">Workspace <span>/</span> <b>Create</b></div><div className="top-actions"><span className="status"><i/> STUDIO PREVIEW</span><button className="icon-btn" aria-label="Help"><CircleHelp size={18}/></button></div></header>
+      <header className="topbar"><div className="breadcrumb">Workspace <span>/</span> <b>{libraryOpen ? 'My Library' : 'Create'}</b></div><div className="top-actions"><span className="status"><i/> STUDIO PREVIEW</span>{user ? <button className="account-pill" onClick={signOut}>{user.email} · Sign out</button> : <button className="account-pill" onClick={()=>{setAuthMode('signin');setAuthOpen(true)}}>Sign in <LogIn size={14}/></button>}<button className="icon-btn" aria-label="Help"><CircleHelp size={18}/></button></div></header>
       <section className="content">
+        {libraryOpen && <section className="library-panel"><div className="library-heading"><div><div className="eyebrow">YOUR WORKSPACE</div><h2>My Library</h2><p>Your saved melody projects</p></div><button className="close-library" onClick={()=>setLibraryOpen(false)}><X size={17}/></button></div>{!user ? <p className="empty-library">Sign in to view your saved projects.</p> : projects.length === 0 ? <p className="empty-library">No projects yet. Save your first melody from the studio.</p> : <div className="project-list">{projects.map(project=><div className="project-row" key={project.id}><div className="project-icon"><Disc3 size={18}/></div><div><b>{project.title}</b><small>{project.genre || 'No genre'} · {project.mood || 'No mood'} · {new Date(project.created_at).toLocaleDateString()}</small></div></div>)}</div>}</section>}
         <div className="intro"><div><div className="eyebrow"><span/> THE MELODY-INSPIRED STUDIO</div><h1>Your melody.<br/><em>Your sound.</em> Your beat.</h1><p>Start with a tune in your head. Build the instrumental around it.</p></div><div className="intro-art"><div className="orb orb-a"/><div className="orb orb-b"/><div className="art-core"><AudioLines size={42}/></div><div className="art-ring ring-one"/><div className="art-ring ring-two"/></div></div>
         <div className="studio-grid">
           <section className="panel">
@@ -48,21 +161,23 @@ export default function App() {
               {file ? <><div className="upload-icon success"><FileAudio2 size={23}/></div><b>{file.name}</b><small>{(file.size/1024/1024).toFixed(2)} MB · Ready as reference</small><button className="remove-file" onClick={e=>{e.stopPropagation();setFile(null)}}><X size={14}/> Remove</button></> : <><div className="upload-icon"><Upload size={22}/></div><b>Drop your audio sample here</b><small>or <span>browse files</span> from your device</small><div className="file-rules"><span>MP3</span><span>WAV</span><span>M4A</span><span>Up to 20 MB</span></div></>}
             </div>
             <div className="or-line"><span/> OR <span/></div>
-            <button className={`record-btn ${recording?'recording':''}`} onClick={()=>{setRecording(!recording);setNotice(recording?'Recording mode stopped. Microphone capture will be connected in the next milestone.':'Microphone capture UI selected. Live recording will be connected in the next milestone.')}}><span className="record-dot"/>{recording?'Stop recording':'Record a melody'} <Mic size={16}/></button>
+            <button className={`record-btn ${recording?'recording':''}`} onClick={()=>{setRecording(!recording);setNotice(recording?'Recording mode stopped. Live microphone capture is not connected yet.':'Recording UI selected. Live microphone capture is planned for a later update.')}}><span className="record-dot"/>{recording?'Stop recording':'Record a melody'} <Mic size={16}/></button>
             <div className="hint"><Clock3 size={14}/> A short 10-second idea is a great place to start.</div>
           </section>
           <section className="panel">
             <div className="panel-heading"><div className="step">02</div><div><h2>Shape your sound</h2><p>Choose the direction of your instrumental</p></div></div>
+            <div className="field"><label>PROJECT NAME</label><input className="project-title-input" value={title} onChange={e=>setTitle(e.target.value)} maxLength={120} placeholder="Name your beat"/></div>
             <div className="field"><label>GENRE / STYLE</label><div className="genre-grid">{genres.map(g=><button key={g} className={genre===g?'selected':''} onClick={()=>setGenre(g)}>{g}</button>)}</div></div>
             <div className="field"><label>MOOD / ENERGY</label><div className="mood-grid">{moods.map(m=><button key={m} className={mood===m?'selected':''} onClick={()=>setMood(m)}>{m}</button>)}</div></div>
-            <div className="field"><label>YOUR DIRECTION <span className="optional">OPTIONAL</span></label><textarea placeholder="e.g. warm piano chords, deep 808s, crisp drums, spacious atmosphere..." rows={3}/></div>
+            <div className="field"><label>YOUR DIRECTION <span className="optional">OPTIONAL</span></label><textarea value={direction} onChange={e=>setDirection(e.target.value)} placeholder="e.g. warm piano chords, deep 808s, crisp drums, spacious atmosphere..." rows={3}/></div>
             <div className="selection-summary"><span><Disc3 size={15}/> {genre}</span><span><Sparkles size={14}/> {mood}</span></div>
           </section>
         </div>
-        <section className="bottom-panel"><div className="bottom-copy"><div className="step">03</div><div><h2>Ready when you are</h2><p>Your selected style will guide the instrumental arrangement.</p></div></div><button className="generate-btn" onClick={requestGeneration}>Prepare my beat <ArrowUpRight size={17}/></button></section>
+        <section className="bottom-panel"><div className="bottom-copy"><div className="step">03</div><div><h2>Save your project</h2><p>{user ? 'Store your settings and melody in your private library.' : 'Sign in to securely save your melody and project settings.'}</p></div></div><button className="generate-btn" onClick={saveProject} disabled={saving}>{saving ? 'Saving…' : 'Save project'} <ArrowUpRight size={17}/></button></section>
         {notice && <div className="notice" role="status">{notice}<button onClick={()=>setNotice('')} aria-label="Dismiss"><X size={15}/></button></div>}
         <footer><span>VOC-ENGINE <i>●</i> BUILDING THE SOUND OF WHAT'S NEXT</span><span>YOUR MELODY IS THE BLUEPRINT.</span></footer>
       </section>
     </main>
+    {authOpen && <div className="modal-backdrop" onClick={()=>setAuthOpen(false)}><form className="auth-modal" onSubmit={handleAuth} onClick={e=>e.stopPropagation()}><button type="button" className="modal-close" onClick={()=>setAuthOpen(false)}><X size={17}/></button><div className="brand-mark modal-mark"><AudioLines size={22}/></div><div className="eyebrow">YOUR PRIVATE STUDIO</div><h2>{authMode==='signup'?'Create your account':'Welcome back'}</h2><p>{authMode==='signup'?'Save your melodies and projects in your own workspace.':'Sign in to continue to your projects.'}</p>{authMode==='signup' && <label>DISPLAY NAME<input value={displayName} onChange={e=>setDisplayName(e.target.value)} maxLength={60} placeholder="Artist name" required/></label>}<label>EMAIL ADDRESS<input type="email" autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@example.com" required/></label><label>PASSWORD<input type="password" autoComplete={authMode==='signup'?'new-password':'current-password'} value={password} onChange={e=>setPassword(e.target.value)} minLength={8} placeholder="At least 8 characters" required/></label><button className="generate-btn auth-submit" disabled={authBusy}>{authBusy?'Please wait…':authMode==='signup'?'Create account':'Sign in'} <ArrowUpRight size={16}/></button><div className="auth-switch">{authMode==='signup'?'Already have an account?':'New to VOC-Engine?'} <button type="button" onClick={()=>setAuthMode(authMode==='signup'?'signin':'signup')}>{authMode==='signup'?'Sign in':'Create account'}</button></div><small className="auth-footnote">Email confirmation may be required before your first sign-in.</small></form></div>}
   </div>
 }
