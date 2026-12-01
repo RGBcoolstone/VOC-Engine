@@ -30,7 +30,7 @@ create policy "Users create arrangements from reviewed melodies"
   with check (
     user_id = (select auth.uid())
     and exists (select 1 from public.projects p where p.id = project_id and p.user_id = (select auth.uid()))
-    and exists (select 1 from public.melody_transcriptions t where t.id = transcription_id and t.project_id = project_id and t.user_id = (select auth.uid()) and t.reviewed_at is not null)
+    and exists (select 1 from public.melody_transcriptions t where t.id = transcription_id and t.project_id = instrumental_arrangements.project_id and t.user_id = (select auth.uid()) and t.reviewed_at is not null)
   );
 drop policy if exists "Users update own instrumental arrangements" on public.instrumental_arrangements;
 create policy "Users update own instrumental arrangements"
