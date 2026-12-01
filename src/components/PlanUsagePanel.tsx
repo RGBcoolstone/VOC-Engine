@@ -8,6 +8,7 @@ type Props = {
   userId: string | null
   refreshKey: number
   onUpgradeInfo: () => void
+  onSignIn: () => void
 }
 
 export default function PlanUsagePanel({ userId, refreshKey, onUpgradeInfo }: Props) {
@@ -96,7 +97,7 @@ export default function PlanUsagePanel({ userId, refreshKey, onUpgradeInfo }: Pr
             <div className="usage-foot"><span><Clock3 size={13} /> Resets at {resetLabel}</span><span>{loading ? 'Updating…' : loadError || `${remaining} of ${limit} available`}</span></div>
           </>
         ) : (
-          <button className="plan-signin-button" onClick={onUpgradeInfo}>Sign in to view usage <ArrowUpRight size={15} /></button>
+          <button className="plan-signin-button" onClick={onSignIn}>Sign in to view usage <ArrowUpRight size={15} /></button>
         )}
         {loadError && userId && <p className="plan-error" role="status">{loadError}</p>}
       </div>
