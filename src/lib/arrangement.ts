@@ -1,0 +1,30 @@
+import type { MelodyNote } from './transcription'
+export type ArrangementNote={pitch:number;start:number;duration:number;velocity:number}
+export type ArrangementTrack={name:string;role:'lead'|'chords'|'bass'|'drums';program:number;channel:number;notes:ArrangementNote[]}
+export type ChordEvent={bar:number;start:number;duration:number;symbol:string;root:number}
+export type Arrangement={engineVersion:string;tempoBpm:number;keySignature:string;durationSeconds:number;chords:ChordEvent[];tracks:ArrangementTrack[]}
+const N=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B']
+const MAJ=[6.35,2.23,3.48,2.33,4.38,4.09,2.52,5.19,2.39,3.66,2.29,2.88],MIN=[6.33,2.68,3.52,5.38,2.6,3.53,2.54,4.75,3.98,2.69,3.34,3.17]
+const TRIADS_MAJ=[[0,4,7],[2,5,9],[4,7,11],[5,9,0],[7,11,2],[9,0,4],[11,2,5]],TRIADS_MIN=[[0,3,7],[2,5,8],[3,7,10],[5,8,0],[7,10,2],[8,0,3],[10,2,5]]
+const TEMPO:Record<string,number>={Trap:140,'Hip-Hop':92,Afrobeats:108,'R&B':78,Drill:142,Amapiano:113,Pop:120,Rock:118}
+const PROG:Record<string,number[]>={Trap:[0,5,3,4],'Hip-Hop':[0,3,4,0],Afrobeats:[0,4,5,3],'R&B':[0,5,3,4],Drill:[0,5,3,4],Amapiano:[0,3,4,0],Pop:[0,4,5,3],Rock:[0,3,4,0]}
+const clamp=(v:number,a:number,b:number)=>Math.max(a,Math.min(b,v))
+function detectKey(notes:MelodyNote[]){const h=Array(12).fill(0) as number[];notes.forEach(n=>h[n.pitchMidi%12]+=Math.max(.05,n.durationSeconds)*Math.max(.1,n.confidence||.5));const mean=h.reduce((a,b)=>a+b,0)/12;let best={tonic:0,minor:false,score:-Infinity};for(let t=0;t<12;t++)for(const [p,m] of [[MAJ,false],[MIN,true]] as [number[],boolean][]){const score=p.reduce((s,v,i)=>s+(h[(i+t)%12]-mean)*v,0);if(score>best.score)best={tonic:t,minor:m,score}}return best}
+const nn=(pitch:number,start:number,duration:number,velocity=80):ArrangementNote=>({pitch:clamp(Math.round(pitch),0,127),start:Math.max(0,start),duration:Math.max(.04,duration),velocity:clamp(Math.round(velocity),1,127)})
+export function createArrangement(notes:MelodyNote[],genre:string,mood:string,durationSeconds:number):Arrangement{
+ if(notes.length<3)throw new Error('At least three reviewed melody notes are needed.')
+ const ordered=[...notes].sort((a,b)=>a.startTimeSeconds-b.startTimeSeconds),key=detectKey(ordered),name=N[key.tonic],tempo=clamp((TEMPO[genre]||110)+(mood==='Chill'||mood==='Dreamy'?-6:mood==='Energetic'||mood==='Confident'?4:0),60,170),beat=60/tempo,bar=beat*4,duration=clamp(durationSeconds,5,120),bars=Math.ceil(duration/bar),scale=key.minor?TRIADS_MIN:TRIADS_MAJ,progression=PROG[genre]||[0,5,3,4],chords:ChordEvent[]=[],chordNotes:ArrangementNote[]=[],bass:ArrangementNote[]=[],drums:ArrangementNote[]=[]
+ const lead=ordered.filter(n=>n.startTimeSeconds<duration).map(n=>nn(n.pitchMidi,n.startTimeSeconds,Math.min(n.durationSeconds,duration-n.startTimeSeconds),clamp(58+n.confidence*42,45,110)))
+ for(let b=0;b<bars;b++){const degree=progression[b%progression.length],triad=scale[degree],root=(key.tonic+triad[0])%12,start=b*bar,symbol=N[root]+(key.minor?[0,3,7,0,3,7,0][degree]===3?'m':'':[0,4,7,0,4,7,0][degree]===3?'m':'');chords.push({bar:b+1,start,duration:Math.min(bar,duration-start),symbol,root})
+  triad.forEach(interval=>{const pitchClass=(key.tonic+interval)%12;let pitch=48+pitchClass;if(pitch<55)pitch+=12;chordNotes.push(nn(pitch,start,Math.min(bar*.92,duration-start),mood==='Dreamy'?48:58))})
+  const bassSteps=genre==='Trap'||genre==='Drill'?[0,3,5.5]:genre==='Afrobeats'||genre==='Amapiano'?[0,3,6]:[0,4];bassSteps.forEach(step=>{const at=start+step*beat/2;if(at<duration)bass.push(nn(36+root,at,Math.min(beat*.72,duration-at),92))})
+  for(let step=0;step<8;step++){const at=start+step*beat/2;if(at<duration)drums.push(nn(genre==='Amapiano'?70:42,at,.045,step%2===0?42:25))}
+  const kicks=genre==='Trap'||genre==='Drill'?[0,5]:genre==='Afrobeats'||genre==='Amapiano'?[0,3,6]:[0,4];kicks.forEach(step=>{const at=start+step*beat/2;if(at<duration)drums.push(nn(36,at,.08,104))});[2,6].forEach(step=>{const at=start+step*beat/2;if(at<duration)drums.push(nn(38,at,.08,88))})
+ }
+ return{engineVersion:'voc-arranger-0.1.0',tempoBpm:tempo,keySignature:name+(key.minor?' minor':' major'),durationSeconds:duration,chords,tracks:[{name:'Lead melody (preserved)',role:'lead',program:10,channel:0,notes:lead},{name:'Warm chord bed',role:'chords',program:4,channel:1,notes:chordNotes},{name:'Bass foundation',role:'bass',program:38,channel:2,notes:bass},{name:'Drum pattern',role:'drums',program:0,channel:9,notes:drums}]}
+}
+function vlq(value:number){let buffer=value&127,out:number[]=[];while(value>>=7){buffer<<=8;buffer|=(value&127)|128}while(true){out.push(buffer&255);if(buffer&128)buffer>>=8;else break}return out}
+const bytes=(s:string)=>Array.from(new TextEncoder().encode(s)),u32=(n:number)=>[(n>>>24)&255,(n>>>16)&255,(n>>>8)&255,n&255],chunk=(id:string,d:number[])=>[...bytes(id),...u32(d.length),...d]
+function midiTrack(track:ArrangementTrack,tempo:number){const ev:{t:number;o:number;d:number[]}[]=[];ev.push({t:0,o:-2,d:[255,3,...vlq(bytes(track.name).length),...bytes(track.name)]});if(track.role!=='drums')ev.push({t:0,o:-1,d:[192+track.channel,track.program]});for(const n of track.notes){const s=Math.max(0,Math.round(n.start*tempo/60*480)),e=Math.max(s+1,Math.round((n.start+n.duration)*tempo/60*480));ev.push({t:s,o:1,d:[144+track.channel,n.pitch,n.velocity]},{t:e,o:0,d:[128+track.channel,n.pitch,0]})}ev.sort((a,b)=>a.t-b.t||a.o-b.o);let out:number[]=[],prev=0;for(const e of ev){out.push(...vlq(e.t-prev),...e.d);prev=e.t}out.push(0,255,47,0);return out}
+export function arrangementToMidi(a:Arrangement){const micros=Math.round(60000000/a.tempoBpm),conductor=[0,255,81,3,(micros>>>16)&255,(micros>>>8)&255,micros&255,0,255,88,4,4,2,24,8,0,255,47,0],tracks=[chunk('MTrk',conductor),...a.tracks.map(t=>chunk('MTrk',midiTrack(t,a.tempoBpm)))],header=chunk('MThd',[0,1,0,tracks.length,1,224]);return new Blob([[...header,...tracks]],{type:'audio/midi'})}
+export function arrangementToJson(a:Arrangement){return new Blob([JSON.stringify(a,null,2)],{type:'application/json'})}
