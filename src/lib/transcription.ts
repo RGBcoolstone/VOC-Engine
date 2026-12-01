@@ -17,7 +17,9 @@ export type TranscriptionResult = {
   model: string
 }
 
-const MODEL_URL = 'https://storage.googleapis.com/magentadata/js/checkpoints/basic_pitch/model.json'
+// The npm package ships the matching TensorFlow.js model and weight shard.
+// Keep both files on the same CDN path so TensorFlow.js can resolve the shard.
+const MODEL_URL = 'https://cdn.jsdelivr.net/npm/@spotify/basic-pitch@1.0.1/model/model.json'
 const SAMPLE_RATE = 22050
 const MAX_SECONDS = 60
 let modelPromise: Promise<BasicPitch> | null = null
@@ -31,13 +33,23 @@ async function getModel(onProgress: (value: number) => void) {
   if (!modelPromise) {
     modelPromise = (async () => {
       try {
-        const webglReady = await tf.setBackend('webgl')
-        if (!webglReady) await tf.setBackend('cpu')
-      } catch {
-        await tf.setBackend('cpu')
+        try {
+          const webglReady = await tf.setBackend('webgl')
+          if (!webglReady) await tf.setBackend('cpu')
+        } catch {
+          await tf.setBackend('cpu')
+        }
+        await tf.ready()
+        const model = new BasicPitch(MODEL_URL)
+        // Force the network request here so a failed download is reported
+        // clearly and a later attempt can retry instead of reusing a rejected promise.
+        await model.model
+        return model
+      } catch (error) {
+        modelPromise = null
+        const detail = error instanceof Error ? error.message : String(error)
+        throw new Error(`Could not load the Basic Pitch transcription model. Check your connection and try again. Details: ${detail}`)
       }
-      await tf.ready()
-      return new BasicPitch(MODEL_URL)
     })()
   }
   onProgress(0.05)
