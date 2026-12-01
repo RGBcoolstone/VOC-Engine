@@ -95,6 +95,48 @@ function bassPattern(genre: string): number[] {
   return patterns[genre] || [0, 2]
 }
 
+function chooseMelodyAwareDegree(
+  notes: MelodyNote[],
+  barStart: number,
+  barDuration: number,
+  tonic: number,
+  scale: number[][],
+  preferredDegree: number,
+  previousDegree: number | null,
+  barIndex: number,
+  totalBars: number,
+) {
+  const active = notes.filter(note =>
+    note.startTimeSeconds < barStart + barDuration &&
+    note.startTimeSeconds + note.durationSeconds > barStart
+  )
+  if (!active.length) return preferredDegree
+
+  const ranked = scale.map((intervals, degree) => {
+    const chordTones = new Set(intervals.map(interval => (tonic + interval) % 12))
+    let support = 0
+    let tension = 0
+    for (const note of active) {
+      const pitchClass = ((note.pitchMidi % 12) + 12) % 12
+      const overlap = Math.max(0, Math.min(note.startTimeSeconds + note.durationSeconds, barStart + barDuration) - Math.max(note.startTimeSeconds, barStart))
+      const weight = Math.max(0.05, overlap) * Math.max(0.15, note.confidence || 0.5)
+      const beatPosition = ((note.startTimeSeconds - barStart) / (barDuration / 4)) % 1
+      const accent = beatPosition < 0.12 ? 1.2 : 1
+      if (chordTones.has(pitchClass)) support += weight * accent * 2.2
+      else {
+        const scaleTone = scale.some(candidate => candidate.some(interval => (tonic + interval) % 12 === pitchClass))
+        tension += weight * (scaleTone ? 0.28 : 1.15) * accent
+      }
+    }
+    const progressionBias = degree === preferredDegree ? 1.15 : 0
+    const repeatPenalty = previousDegree === degree ? 0.65 : 0
+    const cadenceBias = barIndex === totalBars - 1 && (degree === 0 || degree === 5) ? 0.9 : 0
+    return { degree, score: support - tension + progressionBias - repeatPenalty + cadenceBias }
+  })
+  ranked.sort((a, b) => b.score - a.score)
+  return ranked[0]?.degree ?? preferredDegree
+}
+
 export function createArrangement(notes: MelodyNote[], genre: string, mood: string, durationSeconds: number): Arrangement {
   if (notes.length < 3) throw new Error('At least three reviewed melody notes are needed.')
   const ordered = [...notes].sort((a, b) => a.startTimeSeconds - b.startTimeSeconds)
@@ -122,8 +164,11 @@ export function createArrangement(notes: MelodyNote[], genre: string, mood: stri
   const pattern = drumPattern(genre)
   const bassBeats = bassPattern(genre)
   let previousVoicing: number[] | null = null
+  let previousDegree: number | null = null
   for (let barIndex = 0; barIndex < bars; barIndex++) {
-    const degree = progression[barIndex % progression.length]
+    const preferredDegree = progression[barIndex % progression.length]
+    const degree = chooseMelodyAwareDegree(ordered, barIndex * barDuration, barDuration, key.tonic, scale, preferredDegree, previousDegree, barIndex, bars)
+    previousDegree = degree
     const triad = scale[degree]
     const root = (key.tonic + triad[0]) % 12
     const start = barIndex * barDuration
@@ -175,7 +220,7 @@ export function createArrangement(notes: MelodyNote[], genre: string, mood: stri
   }
 
   return {
-    engineVersion: 'voc-arranger-0.2.0',
+    engineVersion: 'voc-arranger-0.3.0',
     tempoBpm: tempo,
     keySignature: N[key.tonic] + (key.minor ? ' minor' : ' major'),
     durationSeconds: duration,
