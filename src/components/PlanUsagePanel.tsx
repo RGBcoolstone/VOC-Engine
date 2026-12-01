@@ -11,7 +11,7 @@ type Props = {
   onSignIn: () => void
 }
 
-export default function PlanUsagePanel({ userId, refreshKey, onUpgradeInfo }: Props) {
+export default function PlanUsagePanel({ userId, refreshKey, onUpgradeInfo, onSignIn }: Props) {
   const [plan, setPlan] = useState<Plan>('free')
   const [used, setUsed] = useState(0)
   const [limit, setLimit] = useState(5)
