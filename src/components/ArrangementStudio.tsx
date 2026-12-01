@@ -8,6 +8,7 @@ type DrumKit = SampleInstrument
 type Role = 'lead' | 'chords' | 'bass' | 'drums'
 type MixTrack = { volume: number; muted: boolean; instrument: string }
 type MixSettings = Record<Role, MixTrack>
+type StoredMixSettings = Partial<MixSettings> & { solo?: Role | null }
 const DEFAULT_MIX: MixSettings = {
  lead: { volume: 94, muted: false, instrument: 'music_box' },
  chords: { volume: 66, muted: false, instrument: 'pad_2_warm' },
@@ -90,8 +91,9 @@ export default function ArrangementStudio({arrangement,savedId}:Props){
    if(!cancelled){
     if(error)setStatus('Could not load saved mixer settings: '+error.message)
     else if(data?.mix_settings && Object.keys(data.mix_settings).length){
-     const stored=data.mix_settings as Partial<MixSettings>
+     const stored=data.mix_settings as StoredMixSettings
      setMix(current=>({...current,...Object.fromEntries((['lead','chords','bass','drums'] as Role[]).map(role=>[role,{...current[role],...(stored[role]||{})}]))} as MixSettings))
+     if(stored.solo===null||(['lead','chords','bass','drums'] as Role[]).includes(stored.solo as Role))setSolo(stored.solo??null)
     }
     setMixLoading(false)
    }
@@ -105,8 +107,9 @@ export default function ArrangementStudio({arrangement,savedId}:Props){
   try{
    const {data:{user},error:userError}=await supabase.auth.getUser()
    if(userError||!user)throw userError||new Error('Sign in to save mixer settings.')
-   const {error}=await supabase.from('instrumental_arrangements').update({mix_settings:mix,updated_at:new Date().toISOString()}).eq('id',savedId).eq('user_id',user.id)
+   const {error}=await supabase.from('instrumental_arrangements').update({mix_settings:{...mix,solo},updated_at:new Date().toISOString()}).eq('id',savedId).eq('user_id',user.id).select('id').maybeSingle()
    if(error)throw error
+   if(!data)throw new Error('Arrangement not found or you no longer have access to it.')
    setStatus('Mixer settings saved to this arrangement.')
   }catch(error){setStatus(error instanceof Error?error.message:'Could not save mixer settings.')}
   finally{setMixSaving(false)}
