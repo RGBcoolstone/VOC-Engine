@@ -8,6 +8,7 @@ const moods = ['Dreamy', 'Dark', 'Energetic', 'Melancholic', 'Confident', 'Chill
 type SavedProject = { id: string; title: string; genre: string | null; mood: string | null; created_at: string }
 
 export default function App() {
+  const [showLanding, setShowLanding] = useState(true)
   const [genre, setGenre] = useState('Trap')
   const [mood, setMood] = useState('Dark')
   const [direction, setDirection] = useState('')
@@ -198,7 +199,35 @@ export default function App() {
     setNotice(error ? error.message : 'You have signed out.')
   }
 
-  return <div className="app-shell">
+  return showLanding ? <div className="landing-page">
+    <header className="landing-nav">
+      <a className="brand" href="#" onClick={e=>e.preventDefault()}><span className="brand-mark"><AudioLines size={21}/></span><span>VOC<span className="brand-accent">.</span>ENGINE</span></a>
+      <nav><a href="#how-it-works">How it works</a><a href="#features">Features</a></nav>
+      <button className="landing-nav-cta" onClick={()=>setShowLanding(false)}>Open studio <ArrowUpRight size={15}/></button>
+    </header>
+    <main className="landing-main">
+      <section className="landing-hero">
+        <div className="landing-copy">
+          <div className="landing-kicker"><i/> MELODY-INSPIRED INSTRUMENTAL STUDIO</div>
+          <h1>The tune in your head.<br/><em>The sound of your own.</em></h1>
+          <p>Bring a melody. Choose your mood. Shape the instrumental around the sound you imagined.</p>
+          <div className="landing-actions"><button className="landing-primary" onClick={()=>setShowLanding(false)}>Start creating <ArrowUpRight size={17}/></button><a href="#how-it-works">See how it works <ChevronDown size={15}/></a></div>
+          <div className="landing-proof"><span><i/> Melody-first workflow</span><span><i/> Your creative direction</span><span><i/> Private project library</span></div>
+        </div>
+        <div className="landing-visual" aria-label="Abstract neon audio waveform artwork">
+          <div className="visual-glow glow-red"/><div className="visual-glow glow-blue"/>
+          <div className="visual-orbit orbit-a"/><div className="visual-orbit orbit-b"/>
+          <div className="visual-card"><div className="visual-card-top"><span><AudioLines size={16}/> VOC.ENGINE</span><small>MELODY INPUT</small></div><div className="waveform">{Array.from({length: fortyBars},(_,i)=><i key={i} style={{height:(15+((i*17+Math.sin(i)*22)%66))+'%'}}/>)}</div><div className="visual-card-bottom"><span>YOUR IDEA</span><b>→</b><span>YOUR SOUND</span></div></div>
+          <div className="float-tag tag-one"><span/> SOUND IN MOTION</div><div className="float-tag tag-two"><AudioLines size={14}/> CREATE YOUR WAY</div>
+        </div>
+      </section>
+      <section className="landing-statement" id="how-it-works"><div className="landing-section-label">FROM A HUM TO A WHOLE VIBE</div><h2>Start with a melody.<br/><em>Build everything around it.</em></h2><p>VOC-Engine is designed to make your melody the starting point of the creative process — not an afterthought.</p>
+        <div className="landing-steps"><article><b>01</b><div className="landing-step-icon"><Upload size={20}/></div><h3>Bring your melody</h3><p>Upload an audio idea or record a melody directly in the studio.</p></article><article><b>02</b><div className="landing-step-icon"><SlidersHorizontal size={20}/></div><h3>Shape your sound</h3><p>Choose a genre, mood and creative direction for your instrumental.</p></article><article><b>03</b><div className="landing-step-icon"><Disc3 size={20}/></div><h3>Build your library</h3><p>Save your ideas and keep your music projects organised in one place.</p></article></div>
+      </section>
+      <section className="landing-feature-band" id="features"><div><span>MADE FOR YOUR PROCESS</span><h2>Your idea leads.<br/>Your style follows.</h2></div><p>From trap and Afrobeats to R&B, drill and beyond, VOC-Engine gives you a focused space to develop your sound. The generation engine is still being integrated, so no generated audio is promised until it is genuinely ready.</p><button onClick={()=>setShowLanding(false)}>Enter the studio <ArrowUpRight size={16}/></button></section>
+      <footer className="landing-footer"><span>VOC-ENGINE <i>●</i> YOUR MELODY. YOUR SOUND. YOUR BEAT.</span><span>BUILT FOR THE SOUND IN YOUR HEAD.</span></footer>
+    </main>
+  </div> : <div className="app-shell">
     <aside className="sidebar">
       <a className="brand" href="#"><span className="brand-mark"><AudioLines size={21}/></span><span>VOC<span className="brand-accent">.</span>ENGINE</span></a>
       <div className="side-label">WORKSPACE</div>
