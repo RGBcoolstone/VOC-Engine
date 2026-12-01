@@ -177,20 +177,18 @@ export default function App() {
           upsert: false,
         })
         if (uploadError) throw uploadError
-        const { error: inputError } = await supabase.from('audio_inputs').insert({
+        const { data: savedInput, error: inputError } = await supabase.from('audio_inputs').insert({
           project_id: project.id,
           user_id: user.id,
           storage_path: storagePath,
           original_filename: file.name,
           mime_type: file.type,
           file_size_bytes: file.size,
-        })
-        if (inputError) {
+        }).select('id').single()
+        if (inputError || !savedInput) {
           await supabase.storage.from('voc-audio').remove([storagePath])
-          throw inputError
+          throw inputError || new Error('Could not retrieve the saved audio input.')
         }
-        const { data: savedInput, error: savedInputError } = await supabase.from('audio_inputs').select('id').eq('project_id', project.id).eq('user_id', user.id).order('created_at', { ascending: false }).limit(1).single()
-        if (savedInputError || !savedInput) throw savedInputError || new Error('Could not retrieve the saved audio input.')
         setAudioInputId(savedInput.id)
       }
       setActiveProjectId(project.id)
