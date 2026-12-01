@@ -46,10 +46,10 @@ Check `http://127.0.0.1:8000/health`.
 1. Open a Colab or Kaggle notebook and select an available free GPU runtime.
 2. Clone the VOC-Engine repository in that session.
 3. Install only `worker/free-gpu/requirements.txt`.
-4. Set `VOC_WORKER_TOKEN` as a private notebook secret/environment variable.
-5. Start Uvicorn and expose it through a temporary HTTPS tunnel.
+4. Set `VOC_WORKER_TOKEN` as a private notebook secret/environment variable. The Supabase Edge Function sends its `VOC_GENERATION_WORKER_TOKEN` value as the matching bearer token.
+5. Start Uvicorn with the route `/v1/generate` and expose that route through a temporary HTTPS tunnel. Configure the complete URL ending in `/v1/generate`.
 6. Put the HTTPS worker URL and the same token into Supabase Edge Function
-   secrets named `GENERATION_WORKER_URL` and `GENERATION_WORKER_TOKEN`.
+   secrets named `VOC_GENERATION_WORKER_URL` and `VOC_GENERATION_WORKER_TOKEN`.
 7. Test health and authenticated dispatch. Free notebook runtimes are
    temporary and may disconnect; never treat them as production availability.
 
