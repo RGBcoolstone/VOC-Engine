@@ -33,3 +33,19 @@ button:disabled{opacity:.6;cursor:wait}.account-pill{display:flex;align-items:ce
 .landing-footer{display:flex;justify-content:space-between;gap:15px;padding:25px 0 22px;margin-top:38px;border-top:1px solid #ffffff12;color:#676b7a;font-size:8px;letter-spacing:1.1px}.landing-footer i{font-style:normal;color:#ec5e8c;padding:0 5px}
 @media(max-width:800px){.landing-hero{grid-template-columns:1fr;gap:8px;padding-top:75px}.landing-copy{max-width:650px}.landing-visual{height:330px}.landing-feature-band{align-items:flex-start;flex-direction:column;gap:15px}.landing-feature-band>p{margin:0}.landing-steps{gap:9px}.landing-steps article{padding:16px}}
 @media(max-width:560px){.landing-nav{height:68px;padding:0 18px}.landing-nav nav{display:none}.landing-nav .brand{font-size:11px}.landing-nav-cta{font-size:9px;padding:9px 11px}.landing-main{padding:0 19px}.landing-hero{padding:68px 0 48px;min-height:0}.landing-copy h1{font-size:43px;letter-spacing:-2.5px}.landing-copy>p{font-size:12px}.landing-proof{gap:10px 14px;margin-top:28px}.landing-visual{height:270px;margin-top:16px}.visual-card{padding:17px 15px;width:92%}.waveform{height:105px;gap:3px}.waveform i{width:3px}.visual-orbit{width:290px;height:180px}.orbit-b{width:320px;height:210px}.tag-one{right:-2px;top:14px}.tag-two{left:-2px;bottom:13px}.landing-statement{padding:48px 0}.landing-steps{grid-template-columns:1fr}.landing-steps article{min-height:155px}.landing-feature-band{padding:21px}.landing-feature-band h2{font-size:22px}.landing-footer{flex-direction:column;font-size:7px}}
+
+
+/* VOC orchestration plan */
+.bottom-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.bottom-actions .generate-btn{display:flex;align-items:center;justify-content:center;gap:9px}
+.pipeline-panel{margin-top:18px}
+.pipeline-stages{display:grid;gap:10px;margin-top:16px}
+.pipeline-stage{display:flex;align-items:flex-start;gap:13px;padding:12px 13px;border:1px solid #ffffff12;border-radius:9px;background:#ffffff05}
+.pipeline-stage>div{display:grid;gap:5px}
+.pipeline-stage b{font-size:9px;letter-spacing:1px;color:#e8e5ef}
+.pipeline-stage small{font-size:11px;line-height:1.6;color:#9699a7}
+.pipeline-status{flex-shrink:0;min-width:70px;padding:5px 7px;border-radius:5px;text-align:center;font-size:8px;font-weight:800;letter-spacing:.7px;text-transform:uppercase;background:#292b36;color:#aeb1c0}
+.pipeline-status.blocked{background:#40202c;color:#ff9cb3}
+.pipeline-status.planned{background:#24283d;color:#a9b9ff}
+.pipeline-note{margin:14px 0 0;color:#a3a5b1;font-size:11px;line-height:1.7}
+@media(max-width:560px){.bottom-actions{width:100%}.bottom-actions .generate-btn{flex:1;min-width:130px}}
