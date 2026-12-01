@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Download, FileJson, LoaderCircle, Play, Square, Volume2 } from 'lucide-react'
 import { arrangementToJson, arrangementToMidi, type Arrangement, type ArrangementTrack } from '../lib/arrangement'
+import { supabase } from '../lib/supabase'
 
 type SampleInstrument = { ready: Promise<void>; output: { volume: number }; start(options: { note: number | string; time?: number; duration?: number; velocity?: number }): unknown; stop(): void }
 type DrumKit = SampleInstrument
@@ -74,10 +75,42 @@ export default function ArrangementStudio({arrangement,savedId}:Props){
  const [playing,setPlaying]=useState(false),[busy,setBusy]=useState(false),[status,setStatus]=useState('')
  const [mix,setMix]=useState<MixSettings>(()=>structuredClone(DEFAULT_MIX))
  const [solo,setSolo]=useState<Role|null>(null)
+ const [mixLoading,setMixLoading]=useState(true)
+ const [mixSaving,setMixSaving]=useState(false)
  const contextRef=useRef<AudioContext|null>(null)
  const instrumentsRef=useRef<Awaited<ReturnType<typeof createInstruments>>|null>(null)
  const timerRef=useRef<number|undefined>(undefined)
- const mixKey=JSON.stringify(mix)
+ useEffect(()=>{
+  let cancelled=false
+  async function loadMix(){
+   if(!supabase){setMixLoading(false);return}
+   const {data:{user}}=await supabase.auth.getUser()
+   if(!user){setMixLoading(false);return}
+   const {data,error}=await supabase.from('instrumental_arrangements').select('mix_settings').eq('id',savedId).eq('user_id',user.id).maybeSingle()
+   if(!cancelled){
+    if(error)setStatus('Could not load saved mixer settings: '+error.message)
+    else if(data?.mix_settings && Object.keys(data.mix_settings).length){
+     const stored=data.mix_settings as Partial<MixSettings>
+     setMix(current=>({...current,...Object.fromEntries((['lead','chords','bass','drums'] as Role[]).map(role=>[role,{...current[role],...(stored[role]||{})}]))} as MixSettings))
+    }
+    setMixLoading(false)
+   }
+  }
+  void loadMix()
+  return ()=>{cancelled=true}
+ },[savedId])
+ async function saveMix(){
+  if(!supabase){setStatus('Supabase is not configured.');return}
+  setMixSaving(true);setStatus('Saving mixer settings…')
+  try{
+   const {data:{user},error:userError}=await supabase.auth.getUser()
+   if(userError||!user)throw userError||new Error('Sign in to save mixer settings.')
+   const {error}=await supabase.from('instrumental_arrangements').update({mix_settings:mix,updated_at:new Date().toISOString()}).eq('id',savedId).eq('user_id',user.id)
+   if(error)throw error
+   setStatus('Mixer settings saved to this arrangement.')
+  }catch(error){setStatus(error instanceof Error?error.message:'Could not save mixer settings.')}
+  finally{setMixSaving(false)}
+ }
  function updateTrack(role:Role,patch:Partial<MixTrack>){
   setMix(current=>({...current,[role]:{...current[role],...patch}}))
   stop()
@@ -124,7 +157,8 @@ export default function ArrangementStudio({arrangement,savedId}:Props){
   <div className="arrangement-stats"><div><small>TEMPO</small><b>{arrangement.tempoBpm} BPM</b></div><div><small>KEY ESTIMATE</small><b>{arrangement.keySignature}</b></div><div><small>LENGTH</small><b>{arrangement.durationSeconds.toFixed(1)}s</b></div><div><small>TRACKS</small><b>{arrangement.tracks.length}</b></div></div>
   <div className="chord-row"><small>CHORD PROGRESSION</small><div>{arrangement.chords.map((chord,i)=><span key={i}>{chord.symbol}</span>)}</div></div>
   <div className="arrangement-tracks">{arrangement.tracks.map(track=><div className="arrangement-track" key={track.role}><span className={'track-dot '+track.role}/><div><b>{track.name}</b><small>{track.notes.length} MIDI events · {track.role==='lead'?'Original reviewed melody':track.role==='drums'?'TR-808 drum samples':'Sampled accompaniment'}</small></div></div>)}</div>
-  <div className="mixer-heading"><div><h3>VOC Mixer</h3><p>Shape each part before exporting your instrumental</p></div><button className="generate-btn" type="button" onClick={()=>{setMix(structuredClone(DEFAULT_MIX));setSolo(null);stop()}}>Reset mixer</button></div>
+  <div className="mixer-heading"><div><h3>VOC Mixer</h3><p>Shape each part before exporting your instrumental</p></div><div className="mixer-heading-actions"><button className="generate-btn" type="button" onClick={()=>{setMix(structuredClone(DEFAULT_MIX));setSolo(null);stop()}}>Reset mixer</button><button className="generate-btn" type="button" onClick={saveMix} disabled={mixSaving||mixLoading}>{mixSaving?'Saving…':'Save mixer settings'}</button></div></div>
+  {mixLoading&&<p className="pipeline-note">Loading saved mixer settings…</p>}
   <div className="voc-mixer">{(['lead','chords','bass','drums'] as Role[]).map(role=>{
    const track=mix[role],name=role==='lead'?'Lead melody':role==='chords'?'Chords':role==='bass'?'Bass':'Drums'
    return <div className="mixer-channel" key={role}>
