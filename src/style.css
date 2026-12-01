@@ -49,3 +49,16 @@ button:disabled{opacity:.6;cursor:wait}.account-pill{display:flex;align-items:ce
 .pipeline-status.planned{background:#24283d;color:#a9b9ff}
 .pipeline-note{margin:14px 0 0;color:#a3a5b1;font-size:11px;line-height:1.7}
 @media(max-width:560px){.bottom-actions{width:100%}.bottom-actions .generate-btn{flex:1;min-width:130px}}
+
+
+/* Melody transcription review */
+.transcription-panel{margin-top:18px}
+.transcription-summary{display:flex;flex-wrap:wrap;gap:8px 18px;margin:15px 0;color:#a5a8b5;font-size:10px}
+.transcription-summary code{color:#d5c7ff;overflow-wrap:anywhere}
+.note-table-wrap{overflow-x:auto;margin-top:10px}
+.note-table{width:100%;border-collapse:collapse;min-width:440px}
+.note-table th,.note-table td{padding:11px 12px;text-align:left;border-bottom:1px solid #ffffff12;font-size:11px}
+.note-table th{color:#8f93a2;font-size:9px;letter-spacing:1px;font-weight:700}
+.note-table td{color:#e1e1ea;font-variant-numeric:tabular-nums}
+.note-table td:first-child{font-weight:800;color:#d8c3ff}
+.bottom-actions .generate-btn:disabled{opacity:.55;cursor:not-allowed}
