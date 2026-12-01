@@ -6,6 +6,7 @@ import { supabase } from './lib/supabase'
 const genres = ['Trap', 'Hip-Hop', 'Afrobeats', 'R&B', 'Drill', 'Amapiano', 'Pop', 'Rock']
 const moods = ['Dreamy', 'Dark', 'Energetic', 'Melancholic', 'Confident', 'Chill']
 type SavedProject = { id: string; title: string; genre: string | null; mood: string | null; created_at: string }
+type PipelinePlan = { mode: string; generationAvailable: boolean; pipeline: { id: string; status: string; description: string }[]; message: string }
 
 export default function App() {
   const [showLanding, setShowLanding] = useState(true)
@@ -29,6 +30,10 @@ export default function App() {
   const [displayName, setDisplayName] = useState('')
   const [authBusy, setAuthBusy] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [preparing, setPreparing] = useState(false)
+  const [activeProjectId, setActiveProjectId] = useState('')
+  const [audioInputId, setAudioInputId] = useState('')
+  const [pipelinePlan, setPipelinePlan] = useState<PipelinePlan | null>(null)
   const [libraryOpen, setLibraryOpen] = useState(false)
   const [projects, setProjects] = useState<SavedProject[]>([])
   const fileRef = useRef<HTMLInputElement>(null)
@@ -184,13 +189,36 @@ export default function App() {
           await supabase.storage.from('voc-audio').remove([storagePath])
           throw inputError
         }
+        const { data: savedInput, error: savedInputError } = await supabase.from('audio_inputs').select('id').eq('project_id', project.id).eq('user_id', user.id).order('created_at', { ascending: false }).limit(1).single()
+        if (savedInputError || !savedInput) throw savedInputError || new Error('Could not retrieve the saved audio input.')
+        setAudioInputId(savedInput.id)
       }
+      setActiveProjectId(project.id)
+      setPipelinePlan(null)
+      if (!file) setAudioInputId('')
       setProjects(current => [project as SavedProject, ...current])
       setNotice(file ? 'Project and melody saved securely to your library.' : 'Project saved. Add a melody sample whenever you are ready.')
       setLibraryOpen(true)
     } catch (error) {
       setNotice(error instanceof Error ? error.message : 'Could not save this project.')
     } finally { setSaving(false) }
+  }
+
+  async function prepareGeneration() {
+    if (!supabase || !user) { setAuthOpen(true); setAuthMode('signin'); setNotice('Sign in to prepare your instrumental pipeline.'); return }
+    if (!activeProjectId || !audioInputId) { setNotice('Save a project with an audio melody first.'); return }
+    setPreparing(true); setPipelinePlan(null); setNotice('Validating your project and melody…')
+    try {
+      const { data, error } = await supabase.functions.invoke('voc-orchestrator', {
+        body: { projectId: activeProjectId, audioInputId, genre, mood, direction, durationSeconds: 30 },
+      })
+      if (error) throw error
+      if (!data?.accepted) throw new Error(data?.error || 'The orchestration request was not accepted.')
+      setPipelinePlan(data as PipelinePlan)
+      setNotice(data.message || 'Pipeline plan prepared.')
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : 'Could not prepare the pipeline.')
+    } finally { setPreparing(false) }
   }
 
   async function signOut() {
@@ -267,7 +295,8 @@ export default function App() {
             <div className="selection-summary"><span><Disc3 size={15}/> {genre}</span><span><Sparkles size={14}/> {mood}</span></div>
           </section>
         </div>
-        <section className="bottom-panel"><div className="bottom-copy"><div className="step">03</div><div><h2>Save your project</h2><p>{user ? 'Store your settings and melody in your private library.' : 'Sign in to securely save your melody and project settings.'}</p></div></div><button className="generate-btn" onClick={saveProject} disabled={saving}>{saving ? 'Saving…' : 'Save project'} <ArrowUpRight size={17}/></button></section>
+        <section className="bottom-panel"><div className="bottom-copy"><div className="step">03</div><div><h2>Save your project</h2><p>{user ? 'Store your settings and melody in your private library.' : 'Sign in to securely save your melody and project settings.'}</p></div></div><div className="bottom-actions"><button className="generate-btn" onClick={saveProject} disabled={saving}>{saving ? 'Saving…' : 'Save project'} <ArrowUpRight size={17}/></button><button className="generate-btn" onClick={prepareGeneration} disabled={preparing || !activeProjectId || !audioInputId}>{preparing ? 'Preparing…' : 'Prepare pipeline'} <WandSparkles size={17}/></button></div></section>
+        {pipelinePlan && <section className="panel pipeline-panel"><div className="panel-heading"><div className="step">04</div><div><h2>Orchestration plan</h2><p>{pipelinePlan.generationAvailable ? 'Generation provider available' : 'Planning mode · generation provider not yet validated'}</p></div><span className="required">{pipelinePlan.mode.replace('_', ' ').toUpperCase()}</span></div><div className="pipeline-stages">{pipelinePlan.pipeline.map(stage=><div className="pipeline-stage" key={stage.id}><span className={`pipeline-status ${stage.status}`}>{stage.status}</span><div><b>{stage.id.replace('-', ' ').toUpperCase()}</b><small>{stage.description}</small></div></div>)}</div><p className="pipeline-note">{pipelinePlan.message}</p></section>}
         {notice && <div className="notice" role="status">{notice}<button onClick={()=>setNotice('')} aria-label="Dismiss"><X size={15}/></button></div>}
         <footer><span>VOC-ENGINE <i>●</i> BUILDING THE SOUND OF WHAT'S NEXT</span><span>YOUR MELODY IS THE BLUEPRINT.</span></footer>
       </section>
