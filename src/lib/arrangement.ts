@@ -106,7 +106,7 @@ function buildSections(bars: number, barDuration: number, totalDuration: number)
           ? [{ name: 'Intro', bars: 1, energy: 0.5 }, { name: 'Verse', bars: 2, energy: 0.72 }, { name: 'Chorus', bars: Math.max(1, bars - 4), energy: 1 }, { name: 'Outro', bars: 1, energy: 0.5 }]
           : bars <= 15
             ? [{ name: 'Intro', bars: 2, energy: 0.5 }, { name: 'Verse', bars: 3, energy: 0.72 }, { name: 'Chorus', bars: Math.max(2, Math.floor((bars - 7) / 2)), energy: 1 }, { name: 'Bridge', bars: 1, energy: 0.62 }, { name: 'Outro', bars: Math.max(1, bars - 2 - 3 - Math.max(2, Math.floor((bars - 7) / 2)) - 1), energy: 0.48 }]
-            : [{ name: 'Intro', bars: 2, energy: 0.5 }, { name: 'Verse', bars: 4, energy: 0.72 }, { name: 'Chorus', bars: 4, energy: 1 }, { name: 'Verse', bars: 2, energy: 0.75 }, { name: 'Bridge', bars: 2, energy: 0.62 }, { name: 'Chorus', bars: 4, energy: 1 }, { name: 'Outro', bars: Math.max(1, bars - 18), energy: 0.45 }]
+            : [{ name: 'Intro', bars: 2, energy: 0.5 }, { name: 'Verse', bars: 3, energy: 0.72 }, { name: 'Chorus', bars: 4, energy: 1 }, { name: 'Bridge', bars: 2, energy: 0.62 }, { name: 'Chorus', bars: Math.max(2, bars - 12), energy: 1 }, { name: 'Outro', bars: 1, energy: 0.45 }]
   const result: ArrangementSection[] = []
   let cursor = 0
   for (let i = 0; i < templates.length && cursor < bars; i++) {
