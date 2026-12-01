@@ -45,6 +45,8 @@ export default function App() {
   const [savingReview, setSavingReview] = useState(false)
   const [arrangement, setArrangement] = useState<{ id: string; data: Arrangement } | null>(null)
   const [arrangementBusy, setArrangementBusy] = useState(false)
+  const [generationRequestBusy, setGenerationRequestBusy] = useState(false)
+  const [generationRequestId, setGenerationRequestId] = useState('')
   const [libraryOpen, setLibraryOpen] = useState(false)
   const [projects, setProjects] = useState<SavedProject[]>([])
   const fileRef = useRef<HTMLInputElement>(null)
@@ -300,6 +302,36 @@ export default function App() {
     }
   }
 
+  async function requestAiInstrumental() {
+    if (!supabase || !user) { setAuthOpen(true); setAuthMode('signin'); setNotice('Sign in before requesting an AI instrumental.'); return }
+    if (!activeProjectId || !transcription?.id || !transcription.reviewed_at) {
+      setNotice('Save your reviewed melody notes before requesting an AI instrumental.')
+      return
+    }
+    setGenerationRequestBusy(true)
+    setGenerationRequestId('')
+    setNotice('Checking the instrumental generation worker…')
+    try {
+      const { data, error } = await supabase.functions.invoke('voc-generate', {
+        body: {
+          projectId: activeProjectId,
+          transcriptionId: transcription.id,
+          genre,
+          mood,
+          tempoBpm: arrangement?.data.tempoBpm,
+        },
+      })
+      if (error) throw error
+      if (!data?.generation_id) throw new Error(data?.error || 'The generation worker did not accept the request.')
+      setGenerationRequestId(data.generation_id)
+      setNotice('Your instrumental generation job was accepted. Audio is not ready until the worker completes and passes quality checks.')
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : 'The AI generation worker is not available yet.')
+    } finally {
+      setGenerationRequestBusy(false)
+    }
+  }
+
   async function prepareGeneration() {
     if (!supabase || !user) { setAuthOpen(true); setAuthMode('signin'); setNotice('Sign in to prepare your instrumental pipeline.'); return }
     if (!activeProjectId || !audioInputId) { setNotice('Save a project with an audio melody first.'); return }
@@ -392,8 +424,9 @@ export default function App() {
           </section>
         </div>
         <section className="bottom-panel"><div className="bottom-copy"><div className="step">03</div><div><h2>Save your project</h2><p>{user ? 'Store your settings and melody in your private library.' : 'Sign in to securely save your melody and project settings.'}</p></div></div><div className="bottom-actions"><button className="generate-btn" onClick={saveProject} disabled={saving}>{saving ? 'Saving…' : 'Save project'} <ArrowUpRight size={17}/></button><button className="generate-btn" onClick={runTranscription} disabled={transcribing || !activeProjectId || !audioInputId}>{transcribing ? 'Transcribing… ' + Math.round(transcriptionProgress * 100) + '%' : 'Transcribe melody'} <AudioLines size={17}/></button><button className="generate-btn" onClick={prepareGeneration} disabled={preparing || !activeProjectId || !audioInputId}>{preparing ? 'Preparing…' : 'Prepare pipeline'} <WandSparkles size={17}/></button></div></section>
-        {transcription && <><MelodyNoteReview notes={transcription.notes} onSave={saveReviewedMelody} saving={savingReview} reviewed={!!transcription.reviewed_at} />{transcription.reviewed_at && <div className="bottom-panel arrangement-launch"><div className="bottom-copy"><div className="step">05</div><div><h2>Build the accompaniment</h2><p>Keep your reviewed melody and add chords, bass and drums.</p></div></div><button className="generate-btn" onClick={buildInstrumentalArrangement} disabled={arrangementBusy || transcription.notes.length<3}>{arrangementBusy?'Arranging…':'Build accompaniment'} <AudioLines size={17}/></button></div>}</>}
+        {transcription && <><MelodyNoteReview notes={transcription.notes} onSave={saveReviewedMelody} saving={savingReview} reviewed={!!transcription.reviewed_at} />{transcription.reviewed_at && <div className="bottom-panel arrangement-launch"><div className="bottom-copy"><div className="step">05</div><div><h2>Build the accompaniment</h2><p>Keep your reviewed melody and add chords, bass and drums.</p></div></div><div className="bottom-actions"><button className="generate-btn" onClick={buildInstrumentalArrangement} disabled={arrangementBusy || transcription.notes.length<3}>{arrangementBusy?'Arranging…':'Build accompaniment'} <AudioLines size={17}/></button><button className="generate-btn" onClick={requestAiInstrumental} disabled={generationRequestBusy}>{generationRequestBusy?'Checking worker…':'Generate AI instrumental'} <WandSparkles size={17}/></button></div></div>}</>}
         {arrangement && <ArrangementStudio arrangement={arrangement.data} savedId={arrangement.id} />}
+        {generationRequestId && <section className="panel pipeline-panel"><div className="panel-heading"><div className="step">06</div><div><h2>AI instrumental request</h2><p>Worker accepted the job · audio is still processing</p></div><span className="required">QUEUED</span></div><p className="pipeline-note">Generation ID: <code>{generationRequestId}</code></p></section>}
         {pipelinePlan && <section className="panel pipeline-panel"><div className="panel-heading"><div className="step">04</div><div><h2>Orchestration plan</h2><p>{pipelinePlan.generationAvailable ? 'Generation provider available' : 'Planning mode · generation provider not yet validated'}</p></div><span className="required">{pipelinePlan.mode.replace('_', ' ').toUpperCase()}</span></div><div className="pipeline-stages">{pipelinePlan.pipeline.map(stage=><div className="pipeline-stage" key={stage.id}><span className={`pipeline-status ${stage.status}`}>{stage.status}</span><div><b>{stage.id.replace('-', ' ').toUpperCase()}</b><small>{stage.description}</small></div></div>)}</div><p className="pipeline-note">{pipelinePlan.message}</p><p className="pipeline-note">Saved plan ID: <code>{pipelinePlan.requestId}</code> · {new Date(pipelinePlan.createdAt).toLocaleString()}</p></section>}
         {notice && <div className="notice" role="status">{notice}<button onClick={()=>setNotice('')} aria-label="Dismiss"><X size={15}/></button></div>}
         <footer><span>VOC-ENGINE <i>●</i> BUILDING THE SOUND OF WHAT'S NEXT</span><span>YOUR MELODY IS THE BLUEPRINT.</span></footer>
