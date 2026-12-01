@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useRef, useState } from 'react'
-import { AudioLines, ArrowUpRight, ChevronDown, CircleHelp, Clock3, Disc3, FileAudio2, Library, LogIn, LogOut, Mic, Radio, Settings2, Sparkles, Upload, WandSparkles, X } from 'lucide-react'
+import { AudioLines, ArrowUpRight, ChevronDown, CircleHelp, Clock3, Disc3, FileAudio2, Library, LogIn, LogOut, Mic, Radio, Settings2, SlidersHorizontal, Sparkles, Upload, WandSparkles, X } from 'lucide-react'
 import type { User } from '@supabase/supabase-js'
 import { supabase } from './lib/supabase'
 
@@ -217,7 +217,7 @@ export default function App() {
         <div className="landing-visual" aria-label="Abstract neon audio waveform artwork">
           <div className="visual-glow glow-red"/><div className="visual-glow glow-blue"/>
           <div className="visual-orbit orbit-a"/><div className="visual-orbit orbit-b"/>
-          <div className="visual-card"><div className="visual-card-top"><span><AudioLines size={16}/> VOC.ENGINE</span><small>MELODY INPUT</small></div><div className="waveform">{Array.from({length: fortyBars},(_,i)=><i key={i} style={{height:(15+((i*17+Math.sin(i)*22)%66))+'%'}}/>)}</div><div className="visual-card-bottom"><span>YOUR IDEA</span><b>→</b><span>YOUR SOUND</span></div></div>
+          <div className="visual-card"><div className="visual-card-top"><span><AudioLines size={16}/> VOC.ENGINE</span><small>MELODY INPUT</small></div><div className="waveform">{Array.from({length: 44},(_,i)=><i key={i} style={{height:(15+((i*17+Math.sin(i)*22)%66))+'%'}}/>)}</div><div className="visual-card-bottom"><span>YOUR IDEA</span><b>→</b><span>YOUR SOUND</span></div></div>
           <div className="float-tag tag-one"><span/> SOUND IN MOTION</div><div className="float-tag tag-two"><AudioLines size={14}/> CREATE YOUR WAY</div>
         </div>
       </section>
