@@ -14,6 +14,11 @@ export default function App() {
   const [title, setTitle] = useState('Untitled beat')
   const [file, setFile] = useState<File | null>(null)
   const [recording, setRecording] = useState(false)
+  const [recordingBusy, setRecordingBusy] = useState(false)
+  const [audioPreviewUrl, setAudioPreviewUrl] = useState('')
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null)
+  const mediaStreamRef = useRef<MediaStream | null>(null)
+  const recordingChunksRef = useRef<Blob[]>([])
   const [notice, setNotice] = useState('')
   const [user, setUser] = useState<User | null>(null)
   const [authOpen, setAuthOpen] = useState(false)
@@ -26,6 +31,65 @@ export default function App() {
   const [libraryOpen, setLibraryOpen] = useState(false)
   const [projects, setProjects] = useState<SavedProject[]>([])
   const fileRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    if (!file) { setAudioPreviewUrl(''); return }
+    const url = URL.createObjectURL(file)
+    setAudioPreviewUrl(url)
+    return () => URL.revokeObjectURL(url)
+  }, [file])
+
+  useEffect(() => () => {
+    mediaStreamRef.current?.getTracks().forEach(track => track.stop())
+  }, [])
+
+  async function startRecording() {
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
+      setNotice('Microphone recording is not supported here. Try an up-to-date browser over HTTPS.')
+      return
+    }
+    setRecordingBusy(true)
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+      mediaStreamRef.current = stream
+      const mimeType = MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
+        ? 'audio/webm;codecs=opus'
+        : MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : ''
+      const recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined)
+      recordingChunksRef.current = []
+      recorder.ondataavailable = event => {
+        if (event.data.size) recordingChunksRef.current.push(event.data)
+      }
+      recorder.onerror = () => setNotice('Recording failed. Please try again.')
+      recorder.onstop = () => {
+        const blob = new Blob(recordingChunksRef.current, { type: recorder.mimeType || 'audio/webm' })
+        const recordedFile = new File([blob], 'voc-melody-' + Date.now() + '.webm', { type: blob.type })
+        if (recordedFile.size > 20 * 1024 * 1024) {
+          setNotice('Recording exceeds the 20 MB limit. Please make a shorter recording.')
+        } else {
+          setFile(recordedFile)
+          setNotice('Melody recorded. Preview it, then save your project.')
+        }
+        mediaStreamRef.current?.getTracks().forEach(track => track.stop())
+        mediaStreamRef.current = null
+        setRecording(false)
+      }
+      mediaRecorderRef.current = recorder
+      recorder.start()
+      setRecording(true)
+      setNotice('Recording in progress. Stop when you have captured your melody.')
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : 'Microphone permission was not granted.')
+      mediaStreamRef.current?.getTracks().forEach(track => track.stop())
+      mediaStreamRef.current = null
+    } finally {
+      setRecordingBusy(false)
+    }
+  }
+
+  function stopRecording() {
+    if (mediaRecorderRef.current?.state === 'recording') mediaRecorderRef.current.stop()
+  }
 
   useEffect(() => {
     if (!supabase) return
@@ -161,8 +225,9 @@ export default function App() {
               {file ? <><div className="upload-icon success"><FileAudio2 size={23}/></div><b>{file.name}</b><small>{(file.size/1024/1024).toFixed(2)} MB · Ready as reference</small><button className="remove-file" onClick={e=>{e.stopPropagation();setFile(null)}}><X size={14}/> Remove</button></> : <><div className="upload-icon"><Upload size={22}/></div><b>Drop your audio sample here</b><small>or <span>browse files</span> from your device</small><div className="file-rules"><span>MP3</span><span>WAV</span><span>M4A</span><span>Up to 20 MB</span></div></>}
             </div>
             <div className="or-line"><span/> OR <span/></div>
-            <button className={`record-btn ${recording?'recording':''}`} onClick={()=>{setRecording(!recording);setNotice(recording?'Recording mode stopped. Live microphone capture is not connected yet.':'Recording UI selected. Live microphone capture is planned for a later update.')}}><span className="record-dot"/>{recording?'Stop recording':'Record a melody'} <Mic size={16}/></button>
-            <div className="hint"><Clock3 size={14}/> A short 10-second idea is a great place to start.</div>
+            <button className={`record-btn ${recording?'recording':''}`} onClick={recording ? stopRecording : startRecording} disabled={recordingBusy}><span className="record-dot"/>{recordingBusy ? 'Requesting microphone…' : recording ? 'Stop recording' : 'Record a melody'} <Mic size={16}/></button>
+            {file && audioPreviewUrl && <div className="audio-preview"><div className="audio-preview-label"><FileAudio2 size={14}/> MELODY PREVIEW</div><audio controls preload="metadata" src={audioPreviewUrl}/></div>}
+            <div className="hint"><Clock3 size={14}/> Record a short idea, preview it, then save it to your library.</div>
           </section>
           <section className="panel">
             <div className="panel-heading"><div className="step">02</div><div><h2>Shape your sound</h2><p>Choose the direction of your instrumental</p></div></div>
