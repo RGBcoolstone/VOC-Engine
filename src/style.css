@@ -62,3 +62,13 @@ button:disabled{opacity:.6;cursor:wait}.account-pill{display:flex;align-items:ce
 .note-table td{color:#e1e1ea;font-variant-numeric:tabular-nums}
 .note-table td:first-child{font-weight:800;color:#d8c3ff}
 .bottom-actions .generate-btn:disabled{opacity:.55;cursor:not-allowed}
+
+
+/* Editable melody review */
+.review-table select,.review-table input{width:100%;min-width:74px;border:1px solid #ffffff20;border-radius:6px;background:#11131d;color:#f0eff7;padding:7px 8px;font:inherit;font-size:11px}
+.review-table select{min-width:90px}
+.review-table input:focus,.review-table select:focus{outline:1px solid #a77aff;border-color:#a77aff}
+.note-delete{display:grid;place-items:center;width:30px;height:30px;border:1px solid #ffffff18;border-radius:6px;background:#ffffff06;color:#c3c4d0;cursor:pointer}
+.note-delete:hover{color:#ff8b9b;border-color:#ff8b9b66}
+.review-actions{justify-content:flex-end;margin-top:14px}
+.review-error{color:#ff9baa;font-size:11px;line-height:1.5;margin:12px 0}
