@@ -3,7 +3,8 @@ import type { MelodyNote } from './transcription'
 export type ArrangementNote = { pitch: number; start: number; duration: number; velocity: number }
 export type ArrangementTrack = { name: string; role: 'lead' | 'chords' | 'bass' | 'drums'; program: number; channel: number; notes: ArrangementNote[] }
 export type ChordEvent = { bar: number; start: number; duration: number; symbol: string; root: number }
-export type Arrangement = { engineVersion: string; tempoBpm: number; keySignature: string; durationSeconds: number; chords: ChordEvent[]; tracks: ArrangementTrack[] }
+export type ArrangementSection = { name: 'Intro' | 'Verse' | 'Chorus' | 'Bridge' | 'Outro'; startBar: number; endBar: number; start: number; duration: number; energy: number }
+export type Arrangement = { engineVersion: string; tempoBpm: number; keySignature: string; durationSeconds: number; chords: ChordEvent[]; sections: ArrangementSection[]; tracks: ArrangementTrack[] }
 
 const N = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B']
 const MAJ = [6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88]
@@ -95,6 +96,41 @@ function bassPattern(genre: string): number[] {
   return patterns[genre] || [0, 2]
 }
 
+function buildSections(bars: number, barDuration: number, totalDuration: number): ArrangementSection[] {
+  const templates: { name: ArrangementSection['name']; bars: number; energy: number }[] =
+    bars <= 2
+      ? [{ name: 'Intro', bars: 1, energy: 0.55 }, { name: 'Chorus', bars: Math.max(1, bars - 1), energy: 1 }]
+      : bars <= 4
+        ? [{ name: 'Intro', bars: 1, energy: 0.55 }, { name: 'Verse', bars: Math.max(1, bars - 2), energy: 0.72 }, { name: 'Outro', bars: 1, energy: 0.45 }]
+        : bars <= 8
+          ? [{ name: 'Intro', bars: 1, energy: 0.5 }, { name: 'Verse', bars: 2, energy: 0.72 }, { name: 'Chorus', bars: Math.max(1, bars - 4), energy: 1 }, { name: 'Outro', bars: 1, energy: 0.5 }]
+          : bars <= 15
+            ? [{ name: 'Intro', bars: 2, energy: 0.5 }, { name: 'Verse', bars: 3, energy: 0.72 }, { name: 'Chorus', bars: Math.max(2, Math.floor((bars - 7) / 2)), energy: 1 }, { name: 'Bridge', bars: 1, energy: 0.62 }, { name: 'Outro', bars: Math.max(1, bars - 2 - 3 - Math.max(2, Math.floor((bars - 7) / 2)) - 1), energy: 0.48 }]
+            : [{ name: 'Intro', bars: 2, energy: 0.5 }, { name: 'Verse', bars: 4, energy: 0.72 }, { name: 'Chorus', bars: 4, energy: 1 }, { name: 'Verse', bars: 2, energy: 0.75 }, { name: 'Bridge', bars: 2, energy: 0.62 }, { name: 'Chorus', bars: 4, energy: 1 }, { name: 'Outro', bars: Math.max(1, bars - 18), energy: 0.45 }]
+  const result: ArrangementSection[] = []
+  let cursor = 0
+  for (let i = 0; i < templates.length && cursor < bars; i++) {
+    const item = templates[i]
+    const remaining = bars - cursor
+    const count = i === templates.length - 1 ? remaining : Math.min(item.bars, remaining)
+    if (count <= 0) continue
+    const start = cursor * barDuration
+    const end = Math.min(totalDuration, (cursor + count) * barDuration)
+    result.push({ name: item.name, startBar: cursor + 1, endBar: cursor + count, start, duration: end - start, energy: item.energy })
+    cursor += count
+  }
+  if (cursor < bars) {
+    const start = cursor * barDuration
+    result.push({ name: 'Outro', startBar: cursor + 1, endBar: bars, start, duration: Math.max(0, totalDuration - start), energy: 0.45 })
+  }
+  return result
+}
+
+function sectionForBar(sections: ArrangementSection[], barIndex: number) {
+  return sections.find(section => barIndex + 1 >= section.startBar && barIndex + 1 <= section.endBar)
+    ?? sections[sections.length - 1]
+}
+
 function chooseMelodyAwareDegree(
   notes: MelodyNote[],
   barStart: number,
@@ -148,6 +184,7 @@ export function createArrangement(notes: MelodyNote[], genre: string, mood: stri
   const bars = Math.ceil(duration / barDuration)
   const scale = key.minor ? TRIADS_MIN : TRIADS_MAJ
   const progression = PROG[genre] || [0, 5, 3, 4]
+  const sections = buildSections(bars, barDuration, duration)
   const chords: ChordEvent[] = []
   const chordNotes: ArrangementNote[] = []
   const bass: ArrangementNote[] = []
@@ -170,6 +207,8 @@ export function createArrangement(notes: MelodyNote[], genre: string, mood: stri
     const degree = chooseMelodyAwareDegree(ordered, barIndex * barDuration, barDuration, key.tonic, scale, preferredDegree, previousDegree, barIndex, bars)
     previousDegree = degree
     const triad = scale[degree]
+    const section = sectionForBar(sections, barIndex)
+    const energy = section.energy
     const root = (key.tonic + triad[0]) % 12
     const start = barIndex * barDuration
     const remaining = Math.min(barDuration, duration - start)
@@ -183,48 +222,53 @@ export function createArrangement(notes: MelodyNote[], genre: string, mood: stri
     previousVoicing = voicing
     voicing.forEach((pitch, index) => {
       const noteStart = start + (index === 2 && genre === 'Trap' ? beat * 0.5 : 0)
-      if (noteStart < duration) chordNotes.push(makeNote(pitch, noteStart, Math.min(remaining - (noteStart - start), barDuration * 0.88), mood === 'Dreamy' ? 48 : 56))
+      if (noteStart < duration) chordNotes.push(makeNote(pitch, noteStart, Math.min(remaining - (noteStart - start), barDuration * 0.88), Math.round((mood === 'Dreamy' ? 48 : 56) * energy)))
     })
 
     const bassPitch = 36 + root
     bassBeats.forEach((beatOffset, index) => {
       const at = start + beatOffset * beat
-      if (at < duration) bass.push(makeNote(bassPitch + (genre === 'Afrobeats' && index === 2 ? 12 : 0), at, Math.min(beat * (genre === 'Rock' ? 0.82 : 0.68), duration - at), index === 0 ? 100 : 82))
+      if (at < duration) bass.push(makeNote(bassPitch + (genre === 'Afrobeats' && index === 2 ? 12 : 0), at, Math.min(beat * (genre === 'Rock' ? 0.82 : 0.68), duration - at), Math.round((index === 0 ? 100 : 82) * energy)))
     })
 
-    pattern.hats.forEach((beatOffset, index) => {
+    const sectionPattern = section.name === 'Intro' || section.name === 'Bridge' ? pattern.hats.filter((_, index) => index % 2 === 0) : pattern.hats
+    sectionPattern.forEach((beatOffset, index) => {
       const at = start + beatOffset * beat
       if (at < duration) {
         const isAccent = index % 4 === 0
-        drums.push(makeNote(42, at, 0.04, isAccent ? 48 : 30))
+        drums.push(makeNote(42, at, 0.04, Math.round((isAccent ? 48 : 30) * energy)))
       }
     })
-    pattern.kick.forEach((beatOffset, index) => {
+    const sectionKicks = section.name === 'Intro' ? pattern.kick.slice(0, 1) : pattern.kick
+    sectionKicks.forEach((beatOffset, index) => {
       const at = start + beatOffset * beat
-      if (at < duration) drums.push(makeNote(36, at, 0.08, index === 0 ? 108 : 88))
+      if (at < duration) drums.push(makeNote(36, at, 0.08, Math.round((index === 0 ? 108 : 88) * energy)))
     })
-    pattern.snare.forEach(beatOffset => {
+    const sectionSnares = section.name === 'Intro' ? [] : pattern.snare
+    sectionSnares.forEach(beatOffset => {
       const at = start + beatOffset * beat
-      if (at < duration) drums.push(makeNote(38, at, 0.08, 92))
+      if (at < duration) drums.push(makeNote(38, at, 0.08, Math.round(92 * energy)))
     })
     if (genre === 'Amapiano' && start + beat * 1.5 < duration) {
       drums.push(makeNote(46, start + beat * 1.5, 0.06, 48))
     }
     // A short fill at the end of every fourth bar creates a phrase marker.
-    if ((barIndex + 1) % 4 === 0 || isLastBar && bars > 1) {
+    const nextSection = sections.find(item => item.startBar === barIndex + 2)
+    if ((barIndex + 1) % 4 === 0 || nextSection || isLastBar && bars > 1) {
       for (const subdivision of [3, 3.5]) {
         const at = start + subdivision * beat
-        if (at < duration) drums.push(makeNote(38, at, 0.055, subdivision === 3 ? 78 : 96))
+        if (at < duration) drums.push(makeNote(38, at, 0.055, Math.round((subdivision === 3 ? 78 : 96) * energy)))
       }
     }
   }
 
   return {
-    engineVersion: 'voc-arranger-0.3.0',
+    engineVersion: 'voc-arranger-0.4.0',
     tempoBpm: tempo,
     keySignature: N[key.tonic] + (key.minor ? ' minor' : ' major'),
     durationSeconds: duration,
     chords,
+    sections,
     tracks: [
       { name: 'Lead melody (preserved)', role: 'lead', program: 10, channel: 0, notes: lead },
       { name: 'Chord voicings', role: 'chords', program: 4, channel: 1, notes: chordNotes },
