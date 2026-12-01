@@ -107,7 +107,7 @@ export default function ArrangementStudio({arrangement,savedId}:Props){
   try{
    const {data:{user},error:userError}=await supabase.auth.getUser()
    if(userError||!user)throw userError||new Error('Sign in to save mixer settings.')
-   const {error}=await supabase.from('instrumental_arrangements').update({mix_settings:{...mix,solo},updated_at:new Date().toISOString()}).eq('id',savedId).eq('user_id',user.id).select('id').maybeSingle()
+   const {data,error}=await supabase.from('instrumental_arrangements').update({mix_settings:{...mix,solo},updated_at:new Date().toISOString()}).eq('id',savedId).eq('user_id',user.id).select('id').maybeSingle()
    if(error)throw error
    if(!data)throw new Error('Arrangement not found or you no longer have access to it.')
    setStatus('Mixer settings saved to this arrangement.')
