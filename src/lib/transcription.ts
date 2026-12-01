@@ -30,7 +30,8 @@ function noteName(pitch: number) {
 async function getModel(onProgress: (value: number) => void) {
   if (!modelPromise) {
     modelPromise = (async () => {
-      await tf.setBackend('webgl').catch(() => tf.setBackend('cpu'))
+      const webglReady = await tf.setBackend('webgl')
+      if (!webglReady) await tf.setBackend('cpu')
       await tf.ready()
       return new BasicPitch(MODEL_URL)
     })()
