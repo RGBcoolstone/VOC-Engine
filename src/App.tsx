@@ -4,6 +4,8 @@ import type { User } from '@supabase/supabase-js'
 import { supabase } from './lib/supabase'
 import { transcribeMelody, type TranscriptionResult } from './lib/transcription'
 import MelodyNoteReview from './components/MelodyNoteReview'
+import ArrangementStudio from './components/ArrangementStudio'
+import { createArrangement, type Arrangement } from './lib/arrangement'
 
 const genres = ['Trap', 'Hip-Hop', 'Afrobeats', 'R&B', 'Drill', 'Amapiano', 'Pop', 'Rock']
 const moods = ['Dreamy', 'Dark', 'Energetic', 'Melancholic', 'Confident', 'Chill']
@@ -41,6 +43,8 @@ export default function App() {
   const [transcriptionProgress, setTranscriptionProgress] = useState(0)
   const [transcription, setTranscription] = useState<SavedTranscription | null>(null)
   const [savingReview, setSavingReview] = useState(false)
+  const [arrangement, setArrangement] = useState<{ id: string; data: Arrangement } | null>(null)
+  const [arrangementBusy, setArrangementBusy] = useState(false)
   const [libraryOpen, setLibraryOpen] = useState(false)
   const [projects, setProjects] = useState<SavedProject[]>([])
   const fileRef = useRef<HTMLInputElement>(null)
@@ -81,7 +85,7 @@ export default function App() {
           setNotice('Recording exceeds the 20 MB limit. Please make a shorter recording.')
         } else {
           setFile(recordedFile)
-          setActiveProjectId(''); setAudioInputId(''); setTranscription(null); setPipelinePlan(null)
+          setActiveProjectId(''); setAudioInputId(''); setTranscription(null); setArrangement(null); setPipelinePlan(null)
           setNotice('Melody recorded. Preview it, then save your project.')
         }
         mediaStreamRef.current?.getTracks().forEach(track => track.stop())
@@ -131,7 +135,7 @@ export default function App() {
     if (!next) return
     if (!next.type.startsWith('audio/')) return setNotice('Please choose an audio file.')
     if (next.size > 20 * 1024 * 1024) return setNotice('The sample must be smaller than 20 MB.')
-    setFile(next); setActiveProjectId(''); setAudioInputId(''); setTranscription(null); setPipelinePlan(null); setNotice('Save this melody as a project before transcribing it.')
+    setFile(next); setActiveProjectId(''); setAudioInputId(''); setTranscription(null); setArrangement(null); setPipelinePlan(null); setNotice('Save this melody as a project before transcribing it.')
   }
 
   async function handleAuth(event: FormEvent) {
@@ -202,6 +206,7 @@ export default function App() {
       setActiveProjectId(project.id)
       setPipelinePlan(null)
       setTranscription(null)
+      setArrangement(null)
       if (!file) setAudioInputId('')
       setProjects(current => [project as SavedProject, ...current])
       setNotice(file ? 'Project and melody saved securely to your library.' : 'Project saved. Add a melody sample whenever you are ready.')
@@ -237,6 +242,7 @@ export default function App() {
       }).select('id').single()
       if (saveError || !saved) throw saveError || new Error('Transcription completed but could not be saved.')
       setTranscription({ ...result, id: saved.id, status })
+      setArrangement(null)
       setNotice(result.notes.length ? 'Melody notes extracted and saved. Review them before using them to condition a beat.' : 'The model did not find clear note events. Try a cleaner, more isolated melody recording.')
     } catch (error) {
       setNotice(error instanceof Error ? error.message : 'Melody transcription failed.')
@@ -255,9 +261,41 @@ export default function App() {
       }).eq('id', transcription.id).eq('user_id', user.id)
       if (error) throw error
       setTranscription(current => current ? { ...current, notes, reviewed_at: reviewedAt } : current)
+      setArrangement(null)
       setNotice('Your corrected melody score has been saved privately.')
     } finally {
       setSavingReview(false)
+    }
+  }
+
+  async function buildInstrumentalArrangement() {
+    if (!supabase || !user || !transcription || !transcription.reviewed_at || !activeProjectId) {
+      setNotice('Save a reviewed melody score before building its accompaniment.')
+      return
+    }
+    setArrangementBusy(true)
+    setArrangement(null)
+    try {
+      const draft = createArrangement(transcription.notes, genre, mood, transcription.durationSeconds)
+      const { data, error } = await supabase.from('instrumental_arrangements').insert({
+        project_id: activeProjectId,
+        transcription_id: transcription.id,
+        user_id: user.id,
+        engine_version: draft.engineVersion,
+        status: 'draft',
+        tempo_bpm: draft.tempoBpm,
+        key_signature: draft.keySignature,
+        duration_seconds: draft.durationSeconds,
+        chord_progression: draft.chords,
+        tracks: draft.tracks,
+      }).select('id').single()
+      if (error || !data) throw error || new Error('Could not save the accompaniment arrangement.')
+      setArrangement({ id: data.id, data: draft })
+      setNotice('Instrumental accompaniment arranged and saved. Your reviewed lead melody remains in its own track.')
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : 'Could not build the accompaniment.')
+    } finally {
+      setArrangementBusy(false)
     }
   }
 
@@ -353,7 +391,8 @@ export default function App() {
           </section>
         </div>
         <section className="bottom-panel"><div className="bottom-copy"><div className="step">03</div><div><h2>Save your project</h2><p>{user ? 'Store your settings and melody in your private library.' : 'Sign in to securely save your melody and project settings.'}</p></div></div><div className="bottom-actions"><button className="generate-btn" onClick={saveProject} disabled={saving}>{saving ? 'Saving…' : 'Save project'} <ArrowUpRight size={17}/></button><button className="generate-btn" onClick={runTranscription} disabled={transcribing || !activeProjectId || !audioInputId}>{transcribing ? 'Transcribing… ' + Math.round(transcriptionProgress * 100) + '%' : 'Transcribe melody'} <AudioLines size={17}/></button><button className="generate-btn" onClick={prepareGeneration} disabled={preparing || !activeProjectId || !audioInputId}>{preparing ? 'Preparing…' : 'Prepare pipeline'} <WandSparkles size={17}/></button></div></section>
-        {transcription && <MelodyNoteReview notes={transcription.notes} onSave={saveReviewedMelody} saving={savingReview} reviewed={!!transcription.reviewed_at} />}
+        {transcription && <><MelodyNoteReview notes={transcription.notes} onSave={saveReviewedMelody} saving={savingReview} reviewed={!!transcription.reviewed_at} />{transcription.reviewed_at && <div className="bottom-panel arrangement-launch"><div className="bottom-copy"><div className="step">05</div><div><h2>Build the accompaniment</h2><p>Keep your reviewed melody and add chords, bass and drums.</p></div></div><button className="generate-btn" onClick={buildInstrumentalArrangement} disabled={arrangementBusy || transcription.notes.length<3}>{arrangementBusy?'Arranging…':'Build accompaniment'} <AudioLines size={17}/></button></div>}</>}
+        {arrangement && <ArrangementStudio arrangement={arrangement.data} savedId={arrangement.id} />}
         {pipelinePlan && <section className="panel pipeline-panel"><div className="panel-heading"><div className="step">04</div><div><h2>Orchestration plan</h2><p>{pipelinePlan.generationAvailable ? 'Generation provider available' : 'Planning mode · generation provider not yet validated'}</p></div><span className="required">{pipelinePlan.mode.replace('_', ' ').toUpperCase()}</span></div><div className="pipeline-stages">{pipelinePlan.pipeline.map(stage=><div className="pipeline-stage" key={stage.id}><span className={`pipeline-status ${stage.status}`}>{stage.status}</span><div><b>{stage.id.replace('-', ' ').toUpperCase()}</b><small>{stage.description}</small></div></div>)}</div><p className="pipeline-note">{pipelinePlan.message}</p><p className="pipeline-note">Saved plan ID: <code>{pipelinePlan.requestId}</code> · {new Date(pipelinePlan.createdAt).toLocaleString()}</p></section>}
         {notice && <div className="notice" role="status">{notice}<button onClick={()=>setNotice('')} aria-label="Dismiss"><X size={15}/></button></div>}
         <footer><span>VOC-ENGINE <i>●</i> BUILDING THE SOUND OF WHAT'S NEXT</span><span>YOUR MELODY IS THE BLUEPRINT.</span></footer>
