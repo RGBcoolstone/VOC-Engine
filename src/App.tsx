@@ -79,6 +79,7 @@ export default function App() {
           setNotice('Recording exceeds the 20 MB limit. Please make a shorter recording.')
         } else {
           setFile(recordedFile)
+          setActiveProjectId(''); setAudioInputId(''); setTranscription(null); setPipelinePlan(null)
           setNotice('Melody recorded. Preview it, then save your project.')
         }
         mediaStreamRef.current?.getTracks().forEach(track => track.stop())
@@ -128,7 +129,7 @@ export default function App() {
     if (!next) return
     if (!next.type.startsWith('audio/')) return setNotice('Please choose an audio file.')
     if (next.size > 20 * 1024 * 1024) return setNotice('The sample must be smaller than 20 MB.')
-    setFile(next); setNotice('')
+    setFile(next); setActiveProjectId(''); setAudioInputId(''); setTranscription(null); setPipelinePlan(null); setNotice('Save this melody as a project before transcribing it.')
   }
 
   async function handleAuth(event: FormEvent) {
@@ -315,7 +316,7 @@ export default function App() {
             <div className="panel-heading"><div className="step">01</div><div><h2>Bring your melody</h2><p>Upload a sample or record an idea</p></div><span className="required">REQUIRED</span></div>
             <div className="upload-zone" onClick={() => fileRef.current?.click()} onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();chooseFile(e.dataTransfer.files[0])}}>
               <input ref={fileRef} type="file" accept="audio/*" hidden onChange={e=>chooseFile(e.target.files?.[0])}/>
-              {file ? <><div className="upload-icon success"><FileAudio2 size={23}/></div><b>{file.name}</b><small>{(file.size/1024/1024).toFixed(2)} MB · Ready as reference</small><button className="remove-file" onClick={e=>{e.stopPropagation();setFile(null)}}><X size={14}/> Remove</button></> : <><div className="upload-icon"><Upload size={22}/></div><b>Drop your audio sample here</b><small>or <span>browse files</span> from your device</small><div className="file-rules"><span>MP3</span><span>WAV</span><span>M4A</span><span>Up to 20 MB</span></div></>}
+              {file ? <><div className="upload-icon success"><FileAudio2 size={23}/></div><b>{file.name}</b><small>{(file.size/1024/1024).toFixed(2)} MB · Ready as reference</small><button className="remove-file" onClick={e=>{e.stopPropagation();setFile(null);setActiveProjectId('');setAudioInputId('');setTranscription(null);setPipelinePlan(null)}}><X size={14}/> Remove</button></> : <><div className="upload-icon"><Upload size={22}/></div><b>Drop your audio sample here</b><small>or <span>browse files</span> from your device</small><div className="file-rules"><span>MP3</span><span>WAV</span><span>M4A</span><span>Up to 20 MB</span></div></>}
             </div>
             <div className="or-line"><span/> OR <span/></div>
             <button className={`record-btn ${recording?'recording':''}`} onClick={recording ? stopRecording : startRecording} disabled={recordingBusy}><span className="record-dot"/>{recordingBusy ? 'Requesting microphone…' : recording ? 'Stop recording' : 'Record a melody'} <Mic size={16}/></button>
