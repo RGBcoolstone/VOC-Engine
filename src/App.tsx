@@ -154,7 +154,7 @@ export default function App() {
         })
         if (error) throw error
         if (!data.session) {
-          setNotice('Account created. If email confirmation is still enabled in your project settings, check your inbox; otherwise sign in now.')
+          setNotice('Account created, but Supabase did not return a session. Check the email confirmation setting or try signing in.')
           setAuthMode('signin')
         } else {
           setAuthOpen(false)
@@ -403,7 +403,7 @@ export default function App() {
     <main className="main">
       <header className="topbar"><div className="breadcrumb">Workspace <span>/</span> <b>{libraryOpen ? 'My Library' : 'Create'}</b></div><div className="top-actions"><span className="status"><i/> STUDIO PREVIEW</span>{user ? <button className="account-pill" onClick={signOut}>{user.email} · Sign out</button> : <button className="account-pill" onClick={()=>{setAuthMode('signin');setAuthOpen(true)}}>Sign in <LogIn size={14}/></button>}<button className="icon-btn" aria-label="Help"><CircleHelp size={18}/></button></div></header>
       <section className="content">
-        <PlanUsagePanel userId={user?.id ?? null} refreshKey={usageRefreshKey} onUpgradeInfo={() => setNotice('Pro access is not available yet. No payments are being collected. The current planned Pro allowance is 50 generation jobs per day.') } />
+        <PlanUsagePanel userId={user?.id ?? null} refreshKey={usageRefreshKey} onUpgradeInfo={() => setNotice('Pro access is not available yet. No payments are being collected. The current planned Pro allowance is 50 generation jobs per day.') } onSignIn={() => { setAuthMode('signin'); setAuthOpen(true) }} />
         {libraryOpen && <section className="library-panel"><div className="library-heading"><div><div className="eyebrow">YOUR WORKSPACE</div><h2>My Library</h2><p>Your saved melody projects</p></div><button className="close-library" onClick={()=>setLibraryOpen(false)}><X size={17}/></button></div>{!user ? <p className="empty-library">Sign in to view your saved projects.</p> : projects.length === 0 ? <p className="empty-library">No projects yet. Save your first melody from the studio.</p> : <div className="project-list">{projects.map(project=><div className="project-row" key={project.id}><div className="project-icon"><Disc3 size={18}/></div><div><b>{project.title}</b><small>{project.genre || 'No genre'} · {project.mood || 'No mood'} · {new Date(project.created_at).toLocaleDateString()}</small></div></div>)}</div>}</section>}
         <div className="intro"><div><div className="eyebrow"><span/> THE MELODY-INSPIRED STUDIO</div><h1>Your melody.<br/><em>Your sound.</em> Your beat.</h1><p>Start with a tune in your head. Build the instrumental around it.</p></div><div className="intro-art"><div className="orb orb-a"/><div className="orb orb-b"/><div className="art-core"><AudioLines size={42}/></div><div className="art-ring ring-one"/><div className="art-ring ring-two"/></div></div>
         <div className="studio-grid">
