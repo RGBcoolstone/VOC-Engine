@@ -72,3 +72,28 @@ button:disabled{opacity:.6;cursor:wait}.account-pill{display:flex;align-items:ce
 .note-delete:hover{color:#ff8b9b;border-color:#ff8b9b66}
 .review-actions{justify-content:flex-end;margin-top:14px}
 .review-error{color:#ff9baa;font-size:11px;line-height:1.5;margin:12px 0}
+
+
+/* Melody-first MIDI arrangement studio */
+.arrangement-launch{margin-top:14px;align-items:center}
+.arrangement-launch .bottom-copy{flex:1}
+.arrangement-panel{margin-top:18px}
+.arrangement-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:18px 0}
+.arrangement-stats>div{padding:13px;border:1px solid #ffffff12;border-radius:10px;background:#ffffff05;display:flex;flex-direction:column;gap:6px}
+.arrangement-stats small,.chord-row>small{font-size:9px;letter-spacing:1px;color:#9295a5;font-weight:700}
+.arrangement-stats b{font-size:14px;color:#eeeaf9}
+.chord-row{padding:14px 0;border-top:1px solid #ffffff12;border-bottom:1px solid #ffffff12}
+.chord-row>div{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+.chord-row span{padding:7px 11px;border:1px solid #a77aff38;border-radius:7px;background:#a77aff10;color:#d9c6ff;font-size:12px;font-weight:700}
+.arrangement-tracks{display:grid;gap:0;margin:6px 0 14px}
+.arrangement-track{display:flex;align-items:center;gap:11px;padding:12px 2px;border-bottom:1px solid #ffffff0d}
+.arrangement-track>div{display:flex;flex-direction:column;gap:4px}
+.arrangement-track b{font-size:12px;color:#e8e6f1}
+.arrangement-track small{font-size:10px;color:#8f92a2}
+.track-dot{width:9px;height:9px;border-radius:50%;background:#b48aff;box-shadow:0 0 12px #b48aff66}
+.track-dot.chords{background:#6d9dff;box-shadow:0 0 12px #6d9dff66}
+.track-dot.bass{background:#ef9c56;box-shadow:0 0 12px #ef9c5666}
+.track-dot.drums{background:#54d9b0;box-shadow:0 0 12px #54d9b066}
+.arrangement-actions{display:flex;flex-wrap:wrap;justify-content:flex-start;gap:9px}
+.arrangement-actions .generate-btn{font-size:11px}
+@media(max-width:620px){.arrangement-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.arrangement-launch{align-items:stretch;flex-direction:column}.arrangement-actions .generate-btn{flex:1;min-width:140px}}
