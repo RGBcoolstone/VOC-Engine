@@ -3,12 +3,13 @@ import { AudioLines, ArrowUpRight, ChevronDown, CircleHelp, Clock3, Disc3, FileA
 import type { User } from '@supabase/supabase-js'
 import { supabase } from './lib/supabase'
 import { transcribeMelody, type TranscriptionResult } from './lib/transcription'
+import MelodyNoteReview from './components/MelodyNoteReview'
 
 const genres = ['Trap', 'Hip-Hop', 'Afrobeats', 'R&B', 'Drill', 'Amapiano', 'Pop', 'Rock']
 const moods = ['Dreamy', 'Dark', 'Energetic', 'Melancholic', 'Confident', 'Chill']
 type SavedProject = { id: string; title: string; genre: string | null; mood: string | null; created_at: string }
 type PipelinePlan = { requestId: string; requestStatus: string; createdAt: string; mode: string; generationAvailable: boolean; pipeline: { id: string; status: string; description: string }[]; message: string }
-type SavedTranscription = TranscriptionResult & { id: string; status: string }
+type SavedTranscription = TranscriptionResult & { id: string; status: string; reviewed_at?: string | null }
 
 export default function App() {
   const [showLanding, setShowLanding] = useState(true)
@@ -39,6 +40,7 @@ export default function App() {
   const [transcribing, setTranscribing] = useState(false)
   const [transcriptionProgress, setTranscriptionProgress] = useState(0)
   const [transcription, setTranscription] = useState<SavedTranscription | null>(null)
+  const [savingReview, setSavingReview] = useState(false)
   const [libraryOpen, setLibraryOpen] = useState(false)
   const [projects, setProjects] = useState<SavedProject[]>([])
   const fileRef = useRef<HTMLInputElement>(null)
@@ -241,6 +243,24 @@ export default function App() {
     } finally { setTranscribing(false) }
   }
 
+  async function saveReviewedMelody(notes: TranscriptionResult['notes']) {
+    if (!supabase || !user || !transcription) throw new Error('Sign in and transcribe a melody before saving a review.')
+    setSavingReview(true)
+    try {
+      const reviewedAt = new Date().toISOString()
+      const { error } = await supabase.from('melody_transcriptions').update({
+        note_events: notes,
+        note_count: notes.length,
+        reviewed_at: reviewedAt,
+      }).eq('id', transcription.id).eq('user_id', user.id)
+      if (error) throw error
+      setTranscription(current => current ? { ...current, notes, reviewed_at: reviewedAt } : current)
+      setNotice('Your corrected melody score has been saved privately.')
+    } finally {
+      setSavingReview(false)
+    }
+  }
+
   async function prepareGeneration() {
     if (!supabase || !user) { setAuthOpen(true); setAuthMode('signin'); setNotice('Sign in to prepare your instrumental pipeline.'); return }
     if (!activeProjectId || !audioInputId) { setNotice('Save a project with an audio melody first.'); return }
@@ -333,7 +353,7 @@ export default function App() {
           </section>
         </div>
         <section className="bottom-panel"><div className="bottom-copy"><div className="step">03</div><div><h2>Save your project</h2><p>{user ? 'Store your settings and melody in your private library.' : 'Sign in to securely save your melody and project settings.'}</p></div></div><div className="bottom-actions"><button className="generate-btn" onClick={saveProject} disabled={saving}>{saving ? 'Saving…' : 'Save project'} <ArrowUpRight size={17}/></button><button className="generate-btn" onClick={runTranscription} disabled={transcribing || !activeProjectId || !audioInputId}>{transcribing ? 'Transcribing… ' + Math.round(transcriptionProgress * 100) + '%' : 'Transcribe melody'} <AudioLines size={17}/></button><button className="generate-btn" onClick={prepareGeneration} disabled={preparing || !activeProjectId || !audioInputId}>{preparing ? 'Preparing…' : 'Prepare pipeline'} <WandSparkles size={17}/></button></div></section>
-        {transcription && <section className="panel transcription-panel"><div className="panel-heading"><div className="step">04</div><div><h2>Melody transcription</h2><p>{transcription.notes.length} note events extracted · {transcription.durationSeconds.toFixed(1)} seconds analysed</p></div><span className="required">NEEDS REVIEW</span></div><div className="transcription-summary"><span>Engine: {transcription.model}</span><span>Sample rate: {transcription.sampleRate.toLocaleString()} Hz</span><span>Record: <code>{transcription.id}</code></span></div>{transcription.notes.length ? <div className="note-table-wrap"><table className="note-table"><thead><tr><th>NOTE</th><th>START</th><th>LENGTH</th><th>CONFIDENCE</th></tr></thead><tbody>{transcription.notes.slice(0,12).map((note,index)=><tr key={index}><td>{note.noteName}</td><td>{note.startTimeSeconds.toFixed(2)}s</td><td>{note.durationSeconds.toFixed(2)}s</td><td>{Math.round(note.confidence*100)}%</td></tr>)}</tbody></table>{transcription.notes.length>12 && <p className="pipeline-note">Showing the first 12 of {transcription.notes.length} detected notes.</p>}</div> : <p className="pipeline-note">No confident notes were detected. Try a clearer or more isolated melody sample.</p>}<p className="pipeline-note">This is an initial automatic transcription, not a verified score. Check pitch and timing before using it for beat generation. The first run downloads the model to your browser; audio analysis runs locally in your browser.</p></section>}
+        {transcription && <MelodyNoteReview notes={transcription.notes} onSave={saveReviewedMelody} saving={savingReview} reviewed={!!transcription.reviewed_at} />}
         {pipelinePlan && <section className="panel pipeline-panel"><div className="panel-heading"><div className="step">04</div><div><h2>Orchestration plan</h2><p>{pipelinePlan.generationAvailable ? 'Generation provider available' : 'Planning mode · generation provider not yet validated'}</p></div><span className="required">{pipelinePlan.mode.replace('_', ' ').toUpperCase()}</span></div><div className="pipeline-stages">{pipelinePlan.pipeline.map(stage=><div className="pipeline-stage" key={stage.id}><span className={`pipeline-status ${stage.status}`}>{stage.status}</span><div><b>{stage.id.replace('-', ' ').toUpperCase()}</b><small>{stage.description}</small></div></div>)}</div><p className="pipeline-note">{pipelinePlan.message}</p><p className="pipeline-note">Saved plan ID: <code>{pipelinePlan.requestId}</code> · {new Date(pipelinePlan.createdAt).toLocaleString()}</p></section>}
         {notice && <div className="notice" role="status">{notice}<button onClick={()=>setNotice('')} aria-label="Dismiss"><X size={15}/></button></div>}
         <footer><span>VOC-ENGINE <i>●</i> BUILDING THE SOUND OF WHAT'S NEXT</span><span>YOUR MELODY IS THE BLUEPRINT.</span></footer>
