@@ -97,3 +97,5 @@ button:disabled{opacity:.6;cursor:wait}.account-pill{display:flex;align-items:ce
 .arrangement-actions{display:flex;flex-wrap:wrap;justify-content:flex-start;gap:9px}
 .arrangement-actions .generate-btn{font-size:11px}
 @media(max-width:620px){.arrangement-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.arrangement-launch{align-items:stretch;flex-direction:column}.arrangement-actions .generate-btn{flex:1;min-width:140px}}
+
+.spin{animation:voc-spin .8s linear infinite}@keyframes voc-spin{to{transform:rotate(360deg)}}
