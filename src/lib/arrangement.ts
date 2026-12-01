@@ -199,13 +199,13 @@ function vlq(value: number) {
 const bytes = (value: string) => Array.from(new TextEncoder().encode(value))
 const u32 = (value: number) => [(value >>> 24) & 255, (value >>> 16) & 255, (value >>> 8) & 255, value & 255]
 const chunk = (id: string, data: number[]) => [...bytes(id), ...u32(data.length), ...data]
-function midiTrack(track: ArrangementTrack) {
+function midiTrack(track: ArrangementTrack, tempoBpm: number) {
   const events: { tick: number; order: number; data: number[] }[] = []
   events.push({ tick: 0, order: -2, data: [255, 3, ...vlq(bytes(track.name).length), ...bytes(track.name)] })
   if (track.role !== 'drums') events.push({ tick: 0, order: -1, data: [192 + track.channel, track.program] })
   for (const note of track.notes) {
-    const startTick = Math.max(0, Math.round(note.start * 480))
-    const endTick = Math.max(startTick + 1, Math.round((note.start + note.duration) * 480))
+    const startTick = Math.max(0, Math.round(note.start * tempoBpm / 60 * 480))
+    const endTick = Math.max(startTick + 1, Math.round((note.start + note.duration) * tempoBpm / 60 * 480))
     events.push(
       { tick: startTick, order: 1, data: [144 + track.channel, note.pitch, note.velocity] },
       { tick: endTick, order: 0, data: [128 + track.channel, note.pitch, 0] },
@@ -221,7 +221,7 @@ function midiTrack(track: ArrangementTrack) {
 export function arrangementToMidi(arrangement: Arrangement) {
   const microsPerBeat = Math.round(60000000 / arrangement.tempoBpm)
   const conductor = [0, 255, 81, 3, (microsPerBeat >>> 16) & 255, (microsPerBeat >>> 8) & 255, microsPerBeat & 255, 0, 255, 88, 4, 4, 2, 24, 8, 0, 255, 47, 0]
-  const tracks = [chunk('MTrk', conductor), ...arrangement.tracks.map(track => chunk('MTrk', midiTrack(track)))]
+  const tracks = [chunk('MTrk', conductor), ...arrangement.tracks.map(track => chunk('MTrk', midiTrack(track, arrangement.tempoBpm)))]
   const header = chunk('MThd', [0, 1, 0, tracks.length, 1, 224])
   return new Blob([new Uint8Array([...header, ...tracks.flat()])], { type: 'audio/midi' })
 }
