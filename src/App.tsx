@@ -5,6 +5,7 @@ import { supabase } from './lib/supabase'
 import type { TranscriptionResult } from './lib/transcription'
 import MelodyNoteReview from './components/MelodyNoteReview'
 import ArrangementStudio from './components/ArrangementStudio'
+import PlanUsagePanel from './components/PlanUsagePanel'
 import { createArrangement, type Arrangement } from './lib/arrangement'
 
 const genres = ['Trap', 'Hip-Hop', 'Afrobeats', 'R&B', 'Drill', 'Amapiano', 'Pop', 'Rock']
@@ -47,6 +48,7 @@ export default function App() {
   const [arrangementBusy, setArrangementBusy] = useState(false)
   const [generationRequestBusy, setGenerationRequestBusy] = useState(false)
   const [generationRequestId, setGenerationRequestId] = useState('')
+  const [usageRefreshKey, setUsageRefreshKey] = useState(0)
   const [libraryOpen, setLibraryOpen] = useState(false)
   const [projects, setProjects] = useState<SavedProject[]>([])
   const fileRef = useRef<HTMLInputElement>(null)
@@ -152,7 +154,7 @@ export default function App() {
         })
         if (error) throw error
         if (!data.session) {
-          setNotice('Account created. Check your email for the confirmation link, then sign in.')
+          setNotice('Account created. If email confirmation is still enabled in your project settings, check your inbox; otherwise sign in now.')
           setAuthMode('signin')
         } else {
           setAuthOpen(false)
@@ -324,6 +326,7 @@ export default function App() {
       if (error) throw error
       if (!data?.generation_id) throw new Error(data?.error || 'The generation worker did not accept the request.')
       setGenerationRequestId(data.generation_id)
+      setUsageRefreshKey(value => value + 1)
       setNotice('Your instrumental generation job was accepted. Audio is not ready until the worker completes and passes quality checks.')
     } catch (error) {
       setNotice(error instanceof Error ? error.message : 'The AI generation worker is not available yet.')
@@ -400,6 +403,7 @@ export default function App() {
     <main className="main">
       <header className="topbar"><div className="breadcrumb">Workspace <span>/</span> <b>{libraryOpen ? 'My Library' : 'Create'}</b></div><div className="top-actions"><span className="status"><i/> STUDIO PREVIEW</span>{user ? <button className="account-pill" onClick={signOut}>{user.email} · Sign out</button> : <button className="account-pill" onClick={()=>{setAuthMode('signin');setAuthOpen(true)}}>Sign in <LogIn size={14}/></button>}<button className="icon-btn" aria-label="Help"><CircleHelp size={18}/></button></div></header>
       <section className="content">
+        <PlanUsagePanel userId={user?.id ?? null} refreshKey={usageRefreshKey} onUpgradeInfo={() => setNotice('Pro access is not available yet. No payments are being collected. The current planned Pro allowance is 50 generation jobs per day.') } />
         {libraryOpen && <section className="library-panel"><div className="library-heading"><div><div className="eyebrow">YOUR WORKSPACE</div><h2>My Library</h2><p>Your saved melody projects</p></div><button className="close-library" onClick={()=>setLibraryOpen(false)}><X size={17}/></button></div>{!user ? <p className="empty-library">Sign in to view your saved projects.</p> : projects.length === 0 ? <p className="empty-library">No projects yet. Save your first melody from the studio.</p> : <div className="project-list">{projects.map(project=><div className="project-row" key={project.id}><div className="project-icon"><Disc3 size={18}/></div><div><b>{project.title}</b><small>{project.genre || 'No genre'} · {project.mood || 'No mood'} · {new Date(project.created_at).toLocaleDateString()}</small></div></div>)}</div>}</section>}
         <div className="intro"><div><div className="eyebrow"><span/> THE MELODY-INSPIRED STUDIO</div><h1>Your melody.<br/><em>Your sound.</em> Your beat.</h1><p>Start with a tune in your head. Build the instrumental around it.</p></div><div className="intro-art"><div className="orb orb-a"/><div className="orb orb-b"/><div className="art-core"><AudioLines size={42}/></div><div className="art-ring ring-one"/><div className="art-ring ring-two"/></div></div>
         <div className="studio-grid">
@@ -432,6 +436,6 @@ export default function App() {
         <footer><span>VOC-ENGINE <i>●</i> BUILDING THE SOUND OF WHAT'S NEXT</span><span>YOUR MELODY IS THE BLUEPRINT.</span></footer>
       </section>
     </main>
-    {authOpen && <div className="modal-backdrop" onClick={()=>setAuthOpen(false)}><form className="auth-modal" onSubmit={handleAuth} onClick={e=>e.stopPropagation()}><button type="button" className="modal-close" onClick={()=>setAuthOpen(false)}><X size={17}/></button><div className="brand-mark modal-mark"><AudioLines size={22}/></div><div className="eyebrow">YOUR PRIVATE STUDIO</div><h2>{authMode==='signup'?'Create your account':'Welcome back'}</h2><p>{authMode==='signup'?'Save your melodies and projects in your own workspace.':'Sign in to continue to your projects.'}</p>{authMode==='signup' && <label>DISPLAY NAME<input value={displayName} onChange={e=>setDisplayName(e.target.value)} maxLength={60} placeholder="Artist name" required/></label>}<label>EMAIL ADDRESS<input type="email" autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@example.com" required/></label><label>PASSWORD<input type="password" autoComplete={authMode==='signup'?'new-password':'current-password'} value={password} onChange={e=>setPassword(e.target.value)} minLength={8} placeholder="At least 8 characters" required/></label><button className="generate-btn auth-submit" disabled={authBusy}>{authBusy?'Please wait…':authMode==='signup'?'Create account':'Sign in'} <ArrowUpRight size={16}/></button><div className="auth-switch">{authMode==='signup'?'Already have an account?':'New to VOC-Engine?'} <button type="button" onClick={()=>setAuthMode(authMode==='signup'?'signin':'signup')}>{authMode==='signup'?'Sign in':'Create account'}</button></div><small className="auth-footnote">Email confirmation may be required before your first sign-in.</small></form></div>}
+    {authOpen && <div className="modal-backdrop" onClick={()=>setAuthOpen(false)}><form className="auth-modal" onSubmit={handleAuth} onClick={e=>e.stopPropagation()}><button type="button" className="modal-close" onClick={()=>setAuthOpen(false)}><X size={17}/></button><div className="brand-mark modal-mark"><AudioLines size={22}/></div><div className="eyebrow">YOUR PRIVATE STUDIO</div><h2>{authMode==='signup'?'Create your account':'Welcome back'}</h2><p>{authMode==='signup'?'Save your melodies and projects in your own workspace.':'Sign in to continue to your projects.'}</p>{authMode==='signup' && <label>DISPLAY NAME<input value={displayName} onChange={e=>setDisplayName(e.target.value)} maxLength={60} placeholder="Artist name" required/></label>}<label>EMAIL ADDRESS<input type="email" autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@example.com" required/></label><label>PASSWORD<input type="password" autoComplete={authMode==='signup'?'new-password':'current-password'} value={password} onChange={e=>setPassword(e.target.value)} minLength={8} placeholder="At least 8 characters" required/></label><button className="generate-btn auth-submit" disabled={authBusy}>{authBusy?'Please wait…':authMode==='signup'?'Create account':'Sign in'} <ArrowUpRight size={16}/></button><div className="auth-switch">{authMode==='signup'?'Already have an account?':'New to VOC-Engine?'} <button type="button" onClick={()=>setAuthMode(authMode==='signup'?'signin':'signup')}>{authMode==='signup'?'Sign in':'Create account'}</button></div><small className="auth-footnote">Email and password sign-in. Email confirmation is disabled in project settings.</small></form></div>}
   </div>
 }
