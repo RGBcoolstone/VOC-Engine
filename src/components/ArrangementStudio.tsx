@@ -1,10 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { DrumMachine, Soundfont, renderOffline } from 'smplr'
 import { Download, FileJson, LoaderCircle, Play, Square, Volume2 } from 'lucide-react'
 import { arrangementToJson, arrangementToMidi, type Arrangement, type ArrangementTrack } from '../lib/arrangement'
 
-type Instrument = ReturnType<typeof Soundfont>
-type DrumKit = ReturnType<typeof DrumMachine>
+type SampleInstrument = { ready: Promise<void>; output: { volume: number }; start(options: { note: number | string; time?: number; duration?: number; velocity?: number }): unknown; stop(): void }
+type DrumKit = SampleInstrument
 
 function drumSample(pitch:number):string {
   if (pitch === 36) return 'kick'
@@ -12,7 +11,7 @@ function drumSample(pitch:number):string {
   if (pitch === 46 || pitch === 70) return 'open-hat'
   return 'closed-hat'
 }
-function scheduleTrack(instrument:Instrument, track:ArrangementTrack, startAt:number, gain:number) {
+function scheduleTrack(instrument:SampleInstrument, track:ArrangementTrack, startAt:number, gain:number) {
   for (const note of track.notes) instrument.start({note:note.pitch,time:startAt+note.start,duration:note.duration,velocity:Math.round(note.velocity*gain)})
 }
 function scheduleDrums(kit:DrumKit, track:ArrangementTrack, startAt:number) {
@@ -24,6 +23,7 @@ function downloadBlob(blob:Blob, filename:string) {
   window.setTimeout(()=>URL.revokeObjectURL(url),1500)
 }
 async function renderArrangementWav(arrangement:Arrangement):Promise<Blob> {
+  const {Soundfont,DrumMachine,renderOffline}=await import('smplr')
   const result=await renderOffline(async context=>{
     const lead=Soundfont(context,{instrument:'music_box',kit:'FluidR3_GM'})
     const chords=Soundfont(context,{instrument:'pad_2_warm',kit:'FluidR3_GM'})
@@ -44,7 +44,7 @@ type Props={arrangement:Arrangement;savedId:string}
 export default function ArrangementStudio({arrangement,savedId}:Props){
  const [playing,setPlaying]=useState(false),[busy,setBusy]=useState(false),[status,setStatus]=useState('')
  const contextRef=useRef<AudioContext|null>(null)
- const instrumentsRef=useRef<{lead:Instrument;chords:Instrument;bass:Instrument;drums:DrumKit}|null>(null)
+ const instrumentsRef=useRef<{lead:SampleInstrument;chords:SampleInstrument;bass:SampleInstrument;drums:DrumKit}|null>(null)
  const timerRef=useRef<number|undefined>(undefined)
  function stop(){
   if(timerRef.current)window.clearTimeout(timerRef.current)
@@ -53,6 +53,7 @@ export default function ArrangementStudio({arrangement,savedId}:Props){
   setPlaying(false);setStatus('')
  }
  async function loadInstruments(context:AudioContext){
+  const {Soundfont,DrumMachine}=await import('smplr')
   const lead=Soundfont(context,{instrument:'music_box',kit:'FluidR3_GM'})
   const chords=Soundfont(context,{instrument:'pad_2_warm',kit:'FluidR3_GM'})
   const bass=Soundfont(context,{instrument:'synth_bass_1',kit:'FluidR3_GM'})
