@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useRef, useState } from 'react'
-import { AudioLines, ArrowUpRight, ChevronDown, CircleHelp, Clock3, Disc3, FileAudio2, Library, LogIn, LogOut, Mic, Radio, Settings2, SlidersHorizontal, Sparkles, Upload, WandSparkles, X } from 'lucide-react'
+import { AudioLines, ArrowUpRight, ChevronDown, CircleHelp, Clock3, Disc3, FileAudio2, Library, LogIn, LogOut, Mic, SlidersHorizontal, Sparkles, Upload, WandSparkles, X } from 'lucide-react'
 import type { User } from '@supabase/supabase-js'
 import { supabase } from './lib/supabase'
 import type { TranscriptionResult } from './lib/transcription'
@@ -281,24 +281,6 @@ export default function App() {
     } finally { setTranscribing(false) }
   }
 
-  async function saveReviewedMelody(notes: TranscriptionResult['notes']) {
-    if (!supabase || !user || !transcription) throw new Error('Sign in and transcribe a melody before saving a review.')
-    setSavingReview(true)
-    try {
-      const reviewedAt = new Date().toISOString()
-      const { error } = await supabase.from('melody_transcriptions').update({
-        note_events: notes,
-        note_count: notes.length,
-        reviewed_at: reviewedAt,
-      }).eq('id', transcription.id).eq('user_id', user.id)
-      if (error) throw error
-      setTranscription(current => current ? { ...current, notes, reviewed_at: reviewedAt } : current)
-      setArrangement(null)
-      setNotice('Your corrected melody score has been saved privately.')
-    } finally {
-      setSavingReview(false)
-    }
-  }
 
   async function buildInstrumentalArrangement() {
     if (!supabase || !user || !transcription || !transcription.reviewed_at || !activeProjectId) {
@@ -370,7 +352,7 @@ export default function App() {
       <section className="landing-statement" id="how-it-works"><div className="landing-section-label">FROM A HUM TO A WHOLE VIBE</div><h2>Start with a melody.<br/><em>Build everything around it.</em></h2><p>VOC-Engine is designed to make your melody the starting point of the creative process — not an afterthought.</p>
         <div className="landing-steps"><article><b>01</b><div className="landing-step-icon"><Upload size={20}/></div><h3>Bring your melody</h3><p>Upload an audio idea or record a melody directly in the studio.</p></article><article><b>02</b><div className="landing-step-icon"><SlidersHorizontal size={20}/></div><h3>Shape your sound</h3><p>Choose a genre, mood and creative direction for your instrumental.</p></article><article><b>03</b><div className="landing-step-icon"><Disc3 size={20}/></div><h3>Build your library</h3><p>Save your ideas and keep your music projects organised in one place.</p></article></div>
       </section>
-      <section className="landing-feature-band" id="features"><div><span>MADE FOR YOUR PROCESS</span><h2>Your idea leads.<br/>Your style follows.</h2></div><p>From trap and Afrobeats to R&B, drill and beyond, VOC-Engine gives you a focused space to develop your sound. The generation engine is still being integrated, so no generated audio is promised until it is genuinely ready.</p><button onClick={enterStudio}>Enter the studio</button></section>
+      <section className="landing-feature-band" id="features"><div><span>MADE FOR YOUR PROCESS</span><h2>Your idea leads.<br/>Your style follows.</h2></div><p>From trap and Afrobeats to R&B, drill and beyond, VOC-Engine turns melody ideas into structured instrumental arrangements you can preview, shape and export.</p><button onClick={enterStudio}>Enter the studio</button></section>
       <footer className="landing-footer"><span>VOC-ENGINE <i>●</i> YOUR SOUND, OUR GOAL.</span><span>AN INNOVATION BY COOLSTONE INNOVATES</span></footer>
     </main>
   </div> : <div className="app-shell">
@@ -379,11 +361,11 @@ export default function App() {
       <div className="side-label">WORKSPACE</div>
       <a className="nav-item active"><WandSparkles size={17}/> Create <span className="nav-dot"/></a>
       <a className={`nav-item ${libraryOpen ? 'active' : ''}`} onClick={() => setLibraryOpen(!libraryOpen)}><Library size={17}/> My Library <span className="library-count">{projects.length || ''}</span></a>
-      <a className="nav-item" onClick={() => setNotice('Explore will arrive in a future release.')}><Radio size={17}/> Explore <span className="soon">SOON</span></a>
+      
       <div className="side-bottom">
         <div className="upgrade-card"><div className="upgrade-icon"><Sparkles size={16}/></div><b>Make something<br/>that sounds like you.</b><p>Your melody is the starting point.</p><div className="mini-wave">{Array.from({length:24},(_,i)=><i key={i} style={{height:`${8+(i*13)%25}px`}}/>)}</div></div>
-        <a className="nav-item muted" onClick={() => setNotice('Help and documentation are being prepared.')}><CircleHelp size={17}/> Help centre</a>
-        <a className="nav-item muted" onClick={() => setNotice('Settings will be available in a future release.')}><Settings2 size={17}/> Settings</a>
+        
+        
         <div className="profile"><div className="avatar">{user ? (user.email?.[0]?.toUpperCase() || 'A') : 'V'}</div><div><b>{user?.user_metadata?.display_name || user?.email || 'Guest session'}</b><small>{user ? 'Signed in' : 'Sign in to save projects'}</small></div>{user ? <button className="profile-action" onClick={signOut} aria-label="Sign out"><LogOut size={15}/></button> : <button className="profile-action" onClick={()=>{setAuthMode('signup');setAuthOpen(true)}} aria-label="Sign in"><LogIn size={15}/></button>}</div>
       </div>
     </aside>
