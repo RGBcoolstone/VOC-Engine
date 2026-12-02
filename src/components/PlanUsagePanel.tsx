@@ -61,7 +61,7 @@ export default function PlanUsagePanel({ userId, refreshKey, onSignIn }: Props) 
 
       try {
         const [{ data: profile, error: profileError }, { count, error: usageError }] = await Promise.all([
-          supabase.from('profiles').select('plan').eq('id', userId).maybeSingle(),
+          supabase.from('profiles').select('plan, pro_expires_at').eq('id', userId).maybeSingle(),
           supabase.from('generations').select('id', { count: 'exact', head: true })
             .eq('user_id', userId)
             .gte('created_at', start.toISOString())
@@ -70,7 +70,8 @@ export default function PlanUsagePanel({ userId, refreshKey, onSignIn }: Props) 
         ])
         if (profileError) throw profileError
         if (usageError) throw usageError
-        const currentPlan: Plan = profile?.plan === 'pro' ? 'pro' : 'free'
+        const entitlementActive = profile?.plan === 'pro' && (!profile.pro_expires_at || new Date(profile.pro_expires_at).getTime() > Date.now())
+        const currentPlan: Plan = entitlementActive ? 'pro' : 'free'
         if (!active) return
         setPlan(currentPlan)
         setLimit(currentPlan === 'pro' ? 50 : 5)
@@ -138,16 +139,16 @@ export default function PlanUsagePanel({ userId, refreshKey, onSignIn }: Props) 
 
       <div className="plan-pro-card">
         <div className="pro-card-top"><span className="pro-icon"><Crown size={17} /></span><span className="plan-badge pro">PRO</span></div>
-        <h3>More room for your sound.</h3>
-        <p>Pro is being prepared. Its current planned allowance is up to 50 generation jobs per day.</p>
+        <h3>{plan === 'pro' ? 'Your sound, with more room.' : 'More room for your sound.'}</h3>
+        <p>₦3,000 for 30 days. Up to 50 generation jobs per day.</p>
         <ul>
           <li><Check size={13} /> Higher daily generation allowance</li>
           <li><Check size={13} /> Your melody-first workflow</li>
           <li><Sparkles size={13} /> More Pro benefits to be announced</li>
         </ul>
         {billingNotice && <p className="plan-error" role="status">{billingNotice}</p>}
-        <button className="pro-interest-button" onClick={startCheckout} disabled={billingBusy}>{billingBusy ? "Please wait…" : "Upgrade to Pro"} <ArrowUpRight size={14} /></button>
-        <small>₦3,000 for 30 days · Test checkout only. No live payments.</small>
+        {plan === 'pro' ? <button className="pro-interest-button" disabled>Pro is active <Check size={14} /></button> : <button className="pro-interest-button" onClick={startCheckout} disabled={billingBusy}>{billingBusy ? 'Please wait…' : 'Upgrade to Pro'} <ArrowUpRight size={14} /></button>}
+        <small>Manual renewal · Test checkout only. No live payments.</small>
       </div>
     </section>
   )
