@@ -397,3 +397,6 @@ button:disabled{opacity:.6;cursor:wait}.account-pill{display:flex;align-items:ce
   button, .nav-item, .upload-zone, input[type="range"], select { touch-action: manipulation; }
   .nav-item, .generate-btn, .record-btn, .mixer-toggle { -webkit-tap-highlight-color: transparent; }
 }
+
+.pipeline-status.complete{background:#15372f;color:#86e3c2}
+.pipeline-status.ready{background:#24283d;color:#b9c5ff}
