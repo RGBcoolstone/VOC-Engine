@@ -23,6 +23,24 @@ export default function PlanUsagePanel({ userId, refreshKey, onUpgradeInfo, onSi
   const [localRefresh, setLocalRefresh] = useState(0)
 
   useEffect(() => {
+    if (!supabase || !userId) return
+    const params = new URLSearchParams(window.location.search)
+    const reference = params.get('reference')
+    if (!reference || params.get('payment') !== 'callback') return
+    let active = true
+    setBillingBusy(true)
+    void supabase.functions.invoke('paystack-verify', { body: { reference } }).then(({ data, error }) => {
+      if (!active) return
+      if (error || data?.verified !== true) setBillingNotice(data?.error || 'Payment has not been confirmed yet. You can retry verification.')
+      else { setBillingNotice('Payment verified. VOC-Engine Pro is now active for 30 days.'); setLocalRefresh(v => v + 1) }
+      const cleanUrl = new URL(window.location.href)
+      cleanUrl.searchParams.delete('payment'); cleanUrl.searchParams.delete('reference')
+      window.history.replaceState({}, '', cleanUrl.pathname + cleanUrl.search + cleanUrl.hash)
+    }).catch(() => { if (active) setBillingNotice('Could not verify payment right now. Please try again.') })
+      .finally(() => { if (active) setBillingBusy(false) })
+    return () => { active = false }
+  }, [userId])
+  useEffect(() => {
     let active = true
 
     async function loadUsage() {
