@@ -1,0 +1,9 @@
+# Keep customer checkout and verification authenticated. Paystack webhooks use signed requests instead.
+[functions.paystack-initialize]
+verify_jwt = true
+
+[functions.paystack-verify]
+verify_jwt = true
+
+[functions.paystack-webhook]
+verify_jwt = false
