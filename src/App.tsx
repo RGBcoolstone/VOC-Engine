@@ -55,6 +55,28 @@ export default function App() {
   const fileRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
+    if (!showLanding) return
+    const targets = document.querySelectorAll(
+      '.landing-main > section:not(.landing-hero), .landing-steps > *, .landing-feature-band'
+    )
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    if (!('IntersectionObserver' in window)) return
+    const observer = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('is-visible')
+          observer.unobserve(entry.target)
+        }
+      })
+    }, { threshold: 0.14, rootMargin: '0px 0px -7% 0px' })
+    targets.forEach(target => {
+      target.classList.add('scroll-reveal')
+      observer.observe(target)
+    })
+    return () => observer.disconnect()
+  }, [showLanding])
+
+  useEffect(() => {
     if (!file) { setAudioPreviewUrl(''); return }
     const url = URL.createObjectURL(file)
     setAudioPreviewUrl(url)

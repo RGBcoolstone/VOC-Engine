@@ -204,3 +204,12 @@ button:disabled{opacity:.6;cursor:wait}.account-pill{display:flex;align-items:ce
 @keyframes wave-dance{from{scale:1 .55}to{scale:1 1.18}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 @media(max-width:680px){.landing-nav{padding:0 16px}.landing-nav nav{gap:12px}.landing-nav nav a{font-size:9px}.landing-main{padding:0 18px}.landing-hero{grid-template-columns:1fr;padding:54px 0 46px;gap:5px}.landing-visual{height:300px;transform:scale(.88);transform-origin:center top;margin-bottom:-28px}.visual-orbit{max-width:95vw}.landing-feature-band{align-items:flex-start;flex-direction:column}.landing-mantra{font-size:11px}}
+
+
+/* Scroll-triggered reveal for landing-page sections */
+.scroll-reveal{opacity:0;transform:translate3d(0,34px,0);filter:blur(5px);transition:opacity .72s ease,transform .78s cubic-bezier(.2,.72,.22,1),filter .72s ease;will-change:opacity,transform,filter}
+.scroll-reveal.is-visible{opacity:1;transform:translate3d(0,0,0);filter:blur(0)}
+.landing-steps>.scroll-reveal:nth-child(2){transition-delay:.08s}
+.landing-steps>.scroll-reveal:nth-child(3){transition-delay:.16s}
+.landing-steps>.scroll-reveal:nth-child(4){transition-delay:.24s}
+@media(prefers-reduced-motion:reduce){.scroll-reveal,.scroll-reveal.is-visible{opacity:1;transform:none;filter:none;transition:none;will-change:auto}}
