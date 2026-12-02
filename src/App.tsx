@@ -3,7 +3,6 @@ import { AudioLines, ArrowUpRight, ChevronDown, CircleHelp, Clock3, Disc3, FileA
 import type { User } from '@supabase/supabase-js'
 import { supabase } from './lib/supabase'
 import type { TranscriptionResult } from './lib/transcription'
-import MelodyNoteReview from './components/MelodyNoteReview'
 import ArrangementStudio from './components/ArrangementStudio'
 import AudioTrimmer from './components/AudioTrimmer'
 import PlanUsagePanel from './components/PlanUsagePanel'
@@ -12,7 +11,7 @@ import { runBeatPipeline } from './lib/beat-pipeline'
 
 const genres = ['Trap', 'Hip-Hop', 'Afrobeats', 'R&B', 'Drill', 'Amapiano', 'Pop', 'Rock']
 const moods = ['Dreamy', 'Dark', 'Energetic', 'Melancholic', 'Confident', 'Chill']
-type SavedProject = { id: string; title: string; genre: string | null; mood: string | null; created_at: string }
+type SavedProject = { id: string; title: string; genre: string | null; mood: string | null; prompt?: string | null; created_at: string }
 type SavedTranscription = TranscriptionResult & { id: string; status: string; reviewed_at?: string | null }
 
 export default function App() {
@@ -20,6 +19,8 @@ export default function App() {
   const [landingLeaving, setLandingLeaving] = useState(false)
   const [genre, setGenre] = useState('Trap')
   const [mood, setMood] = useState('Dark')
+  const [beatLength, setBeatLength] = useState(60)
+  const [projectLoading, setProjectLoading] = useState(false)
   const [direction, setDirection] = useState('')
   const [title, setTitle] = useState('Untitled beat')
   const [file, setFile] = useState<File | null>(null)
@@ -41,13 +42,10 @@ export default function App() {
   const [activeProjectId, setActiveProjectId] = useState('')
   const [audioInputId, setAudioInputId] = useState('')
   const [transcribing, setTranscribing] = useState(false)
-  const [transcriptionProgress, setTranscriptionProgress] = useState(0)
   const [transcription, setTranscription] = useState<SavedTranscription | null>(null)
   const [savingReview, setSavingReview] = useState(false)
   const [arrangement, setArrangement] = useState<{ id: string; data: Arrangement } | null>(null)
   const [arrangementBusy, setArrangementBusy] = useState(false)
-  const [generationRequestBusy, setGenerationRequestBusy] = useState(false)
-  const [generationRequestId, setGenerationRequestId] = useState('')
   const [usageRefreshKey, setUsageRefreshKey] = useState(0)
   const [libraryOpen, setLibraryOpen] = useState(false)
   const [projects, setProjects] = useState<SavedProject[]>([])
@@ -150,7 +148,7 @@ export default function App() {
       id: user.id,
       display_name: user.user_metadata?.display_name || user.email?.split('@')[0] || 'Artist',
     }, { onConflict: 'id' })
-    void supabase.from('projects').select('id,title,genre,mood,created_at').order('created_at', { ascending: false })
+    void supabase.from('projects').select('id,title,genre,mood,prompt,created_at').order('created_at', { ascending: false })
       .then(({ data, error }) => {
         if (error) setNotice('Could not load your library: ' + error.message)
         else setProjects((data ?? []) as SavedProject[])
@@ -197,14 +195,22 @@ export default function App() {
     if (!user) { setAuthOpen(true); setAuthMode('signup'); return setNotice('Create an account or sign in to save your melody.') }
     setSaving(true); setNotice('')
     try {
-      const { data: project, error: projectError } = await supabase.from('projects').insert({
-        user_id: user.id,
-        title: title.trim() || 'Untitled beat',
-        genre,
-        mood,
-        prompt: direction.trim() || null,
-      }).select('id,title,genre,mood,created_at').single()
-      if (projectError) throw projectError
+      let project: SavedProject
+      if (activeProjectId) {
+        const { data, error } = await supabase.from('projects').update({
+          title: title.trim() || 'Untitled beat', genre, mood, prompt: direction.trim() || null,
+        }).eq('id', activeProjectId).eq('user_id', user.id)
+          .select('id,title,genre,mood,prompt,created_at').single()
+        if (error || !data) throw error || new Error('Could not update this project.')
+        project = data as SavedProject
+        setProjects(current => current.map(item => item.id === project.id ? project : item))
+      } else {
+        const { data, error } = await supabase.from('projects').insert({
+          user_id: user.id, title: title.trim() || 'Untitled beat', genre, mood, prompt: direction.trim() || null,
+        }).select('id,title,genre,mood,prompt,created_at').single()
+        if (error || !data) throw error || new Error('Could not save this project.')
+        project = data as SavedProject
+      }
 
       if (file) {
         const extension = file.name.split('.').pop()?.toLowerCase().replace(/[^a-z0-9]/g, '') || 'audio'
@@ -233,8 +239,8 @@ export default function App() {
       setTranscription(null)
       setArrangement(null)
       if (!file) setAudioInputId('')
-      setProjects(current => [project as SavedProject, ...current])
-      setNotice(file ? 'Project and melody saved securely to your library.' : 'Project saved. Add a melody sample whenever you are ready.')
+      setProjects(current => [project, ...current.filter(item => item.id !== project.id)])
+      setNotice(file ? 'Project and melody saved to your library.' : 'Project settings saved.')
       setLibraryOpen(true)
     } catch (error) {
       setNotice(error instanceof Error ? error.message : 'Could not save this project.')
@@ -244,7 +250,7 @@ export default function App() {
   async function runTranscription() {
     if (!supabase || !user) { setAuthOpen(true); setAuthMode('signin'); setNotice('Sign in to transcribe and save your melody notes.'); return }
     if (!activeProjectId || !audioInputId) { setNotice('Save a project with an uploaded melody first.'); return }
-    setTranscribing(true); setTranscriptionProgress(0); setTranscription(null)
+    setTranscribing(true); setTranscription(null)
     setNotice('Loading the transcription model. The first run may take a little longer…')
     try {
       let audioFile = file
@@ -258,7 +264,7 @@ export default function App() {
         audioFile = new File([blob], input.original_filename || 'melody-audio', { type: input.mime_type || blob.type || 'audio/wav' })
       }
       const { transcribeMelody } = await import('./lib/transcription')
-      const result = await transcribeMelody(audioFile, setTranscriptionProgress)
+      const result = await transcribeMelody(audioFile)
       const status = 'needs_review'
       const { data: saved, error: saveError } = await supabase.from('melody_transcriptions').insert({
         project_id: activeProjectId, audio_input_id: audioInputId, user_id: user.id,
@@ -269,7 +275,7 @@ export default function App() {
       if (saveError || !saved) throw saveError || new Error('Transcription completed but could not be saved.')
       setTranscription({ ...result, id: saved.id, status })
       setArrangement(null)
-      setNotice(result.notes.length ? 'Melody notes extracted and saved. Review them before using them to condition a beat.' : 'The model did not find clear note events. Try a cleaner, more isolated melody recording.')
+      setNotice(result.notes.length ? 'Melody analysed. Confirm to build your instrumental.' : 'No clear melody was detected. Try a cleaner or more isolated melody sample.')
     } catch (error) {
       setNotice(error instanceof Error ? error.message : 'Melody transcription failed.')
     } finally { setTranscribing(false) }
@@ -302,7 +308,7 @@ export default function App() {
     setArrangementBusy(true)
     setArrangement(null)
     try {
-      const pipeline = runBeatPipeline(transcription.notes, genre, mood, transcription.durationSeconds)
+      const pipeline = runBeatPipeline(transcription.notes, genre, mood, beatLength)
       const draft = pipeline.arrangement
       const { data, error } = await supabase.from('instrumental_arrangements').insert({
         project_id: activeProjectId,
@@ -326,37 +332,6 @@ export default function App() {
     }
   }
 
-  async function requestAiInstrumental() {
-    if (!supabase || !user) { setAuthOpen(true); setAuthMode('signin'); setNotice('Sign in before requesting an AI instrumental.'); return }
-    if (!activeProjectId || !transcription?.id || !transcription.reviewed_at) {
-      setNotice('Save your reviewed melody notes before requesting an AI instrumental.')
-      return
-    }
-    setGenerationRequestBusy(true)
-    setGenerationRequestId('')
-    setNotice('Checking the instrumental generation worker…')
-    try {
-      const { data, error } = await supabase.functions.invoke('voc-generate', {
-        body: {
-          projectId: activeProjectId,
-          transcriptionId: transcription.id,
-          genre,
-          mood,
-          tempoBpm: arrangement?.data.tempoBpm,
-        },
-      })
-      if (error) throw error
-      if (!data?.generation_id) throw new Error(data?.error || 'The generation worker did not accept the request.')
-      setGenerationRequestId(data.generation_id)
-      setUsageRefreshKey(value => value + 1)
-      setNotice('Your instrumental generation job was accepted. Audio is not ready until the worker completes and passes quality checks.')
-    } catch (error) {
-      setNotice(error instanceof Error ? error.message : 'The AI generation worker is not available yet.')
-    } finally {
-      setGenerationRequestBusy(false)
-    }
-  }
-
 
   function enterStudio() {
     if (landingLeaving) return
@@ -374,7 +349,7 @@ export default function App() {
     <header className="landing-nav">
       <a className="brand" href="#" onClick={e=>e.preventDefault()}><span className="brand-mark"><AudioLines size={21}/></span><span>VOC<span className="brand-accent">.</span>ENGINE</span></a>
       <nav><a href="#how-it-works">How it works</a><a href="#features">Features</a></nav>
-      <button className="landing-nav-cta" onClick={enterStudio}>Open studio <ArrowUpRight size={15}/></button>
+      <button className="landing-nav-cta" onClick={enterStudio}>Open studio</button>
     </header>
     <main className="landing-main">
       <section className="landing-hero">
@@ -382,20 +357,20 @@ export default function App() {
           <div className="landing-company">A COOLSTONE INNOVATES COMPANY</div><div className="landing-kicker"><i/> MELODY-INSPIRED INSTRUMENTAL STUDIO</div>
           <h1>The tune in your head.<br/><em>The sound of your own.</em></h1>
           <p>Bring a melody. Choose your mood. Shape the instrumental around the sound you imagined.</p>
-          <div className="landing-mantra">VOC-Engine — your sound, our goal.</div><div className="landing-actions"><button className="landing-primary" onClick={enterStudio}>Start creating <ArrowUpRight size={17}/></button><a href="#how-it-works">See how it works <ChevronDown size={15}/></a></div>
+          <div className="landing-mantra">VOC-Engine — your sound, our goal.</div><div className="landing-actions"><button className="landing-primary" onClick={enterStudio}>Start creating</button><a href="#how-it-works">See how it works <ChevronDown size={15}/></a></div>
           <div className="landing-proof"><span><i/> Melody-first workflow</span><span><i/> Your creative direction</span><span><i/> Private project library</span></div>
         </div>
         <div className="landing-visual" aria-label="Abstract neon audio waveform artwork">
           <div className="visual-glow glow-red"/><div className="visual-glow glow-blue"/>
           <div className="visual-orbit orbit-a"/><div className="visual-orbit orbit-b"/>
-          <div className="visual-card"><div className="visual-card-top"><span><AudioLines size={16}/> VOC.ENGINE</span><small>MELODY INPUT</small></div><div className="waveform">{Array.from({length: 44},(_,i)=><i key={i} style={{height:(15+((i*17+Math.sin(i)*22)%66))+'%'}}/>)}</div><div className="visual-card-bottom"><span>YOUR IDEA</span><b>→</b><span>YOUR SOUND</span></div></div>
+          <div className="visual-card"><div className="visual-card-top"><span><AudioLines size={16}/> VOC.ENGINE</span><small>MELODY INPUT</small></div><div className="waveform">{Array.from({length: 44},(_,i)=><i key={i} style={{height:(15+((i*17+Math.sin(i)*22)%66))+'%'}}/>)}</div><div className="visual-card-bottom"><span>YOUR IDEA</span><span>YOUR SOUND</span></div></div>
           <div className="float-tag tag-one"><span/> SOUND IN MOTION</div><div className="float-tag tag-two"><AudioLines size={14}/> CREATE YOUR WAY</div>
         </div>
       </section>
       <section className="landing-statement" id="how-it-works"><div className="landing-section-label">FROM A HUM TO A WHOLE VIBE</div><h2>Start with a melody.<br/><em>Build everything around it.</em></h2><p>VOC-Engine is designed to make your melody the starting point of the creative process — not an afterthought.</p>
         <div className="landing-steps"><article><b>01</b><div className="landing-step-icon"><Upload size={20}/></div><h3>Bring your melody</h3><p>Upload an audio idea or record a melody directly in the studio.</p></article><article><b>02</b><div className="landing-step-icon"><SlidersHorizontal size={20}/></div><h3>Shape your sound</h3><p>Choose a genre, mood and creative direction for your instrumental.</p></article><article><b>03</b><div className="landing-step-icon"><Disc3 size={20}/></div><h3>Build your library</h3><p>Save your ideas and keep your music projects organised in one place.</p></article></div>
       </section>
-      <section className="landing-feature-band" id="features"><div><span>MADE FOR YOUR PROCESS</span><h2>Your idea leads.<br/>Your style follows.</h2></div><p>From trap and Afrobeats to R&B, drill and beyond, VOC-Engine gives you a focused space to develop your sound. The generation engine is still being integrated, so no generated audio is promised until it is genuinely ready.</p><button onClick={enterStudio}>Enter the studio <ArrowUpRight size={16}/></button></section>
+      <section className="landing-feature-band" id="features"><div><span>MADE FOR YOUR PROCESS</span><h2>Your idea leads.<br/>Your style follows.</h2></div><p>From trap and Afrobeats to R&B, drill and beyond, VOC-Engine gives you a focused space to develop your sound. The generation engine is still being integrated, so no generated audio is promised until it is genuinely ready.</p><button onClick={enterStudio}>Enter the studio</button></section>
       <footer className="landing-footer"><span>VOC-ENGINE <i>●</i> YOUR SOUND, OUR GOAL.</span><span>AN INNOVATION BY COOLSTONE INNOVATES</span></footer>
     </main>
   </div> : <div className="app-shell">
@@ -416,7 +391,7 @@ export default function App() {
       <header className="topbar"><div className="breadcrumb">Workspace <span>/</span> <b>{libraryOpen ? 'My Library' : 'Create'}</b></div><div className="top-actions"><span className="status"><i/> STUDIO PREVIEW</span>{user ? <button className="account-pill" onClick={signOut}>{user.email} · Sign out</button> : <button className="account-pill" onClick={()=>{setAuthMode('signin');setAuthOpen(true)}}>Sign in <LogIn size={14}/></button>}<button className="icon-btn" aria-label="Help"><CircleHelp size={18}/></button></div></header>
       <section className="content">
         <PlanUsagePanel userId={user?.id ?? null} refreshKey={usageRefreshKey} onUpgradeInfo={() => setNotice('Pro access is not available yet. No payments are being collected. The current planned Pro allowance is 50 generation jobs per day.') } onSignIn={() => { setAuthMode('signin'); setAuthOpen(true) }} />
-        {libraryOpen && <section className="library-panel"><div className="library-heading"><div><div className="eyebrow">YOUR WORKSPACE</div><h2>My Library</h2><p>Your saved melody projects</p></div><button className="close-library" onClick={()=>setLibraryOpen(false)}><X size={17}/></button></div>{!user ? <p className="empty-library">Sign in to view your saved projects.</p> : projects.length === 0 ? <p className="empty-library">No projects yet. Save your first melody from the studio.</p> : <div className="project-list">{projects.map(project=><div className="project-row" key={project.id}><div className="project-icon"><Disc3 size={18}/></div><div><b>{project.title}</b><small>{project.genre || 'No genre'} · {project.mood || 'No mood'} · {new Date(project.created_at).toLocaleDateString()}</small></div></div>)}</div>}</section>}
+        {libraryOpen && <section className="library-panel"><div className="library-heading"><div><div className="eyebrow">YOUR WORKSPACE</div><h2>My Library</h2><p>Open a project to continue editing it</p></div><button className="close-library" onClick={()=>setLibraryOpen(false)}><X size={17}/></button></div>{!user ? <p className="empty-library">Sign in to view your saved projects.</p> : projects.length === 0 ? <p className="empty-library">No projects yet. Save your first melody from the studio.</p> : <div className="project-list">{projects.map(project=><button className="project-row" key={project.id} onClick={async()=>{if(!supabase||!user)return;setProjectLoading(true);try{setActiveProjectId(project.id);setTitle(project.title);setGenre(project.genre||'Trap');setMood(project.mood||'Dark');setDirection(project.prompt||'');setFile(null);setTranscription(null);setArrangement(null);setAudioInputId('');const {data:input}=await supabase.from('audio_inputs').select('id').eq('project_id',project.id).eq('user_id',user.id).order('created_at',{ascending:false}).limit(1).maybeSingle();if(input)setAudioInputId(input.id);const {data:score}=await supabase.from('melody_transcriptions').select('id,status,note_events,audio_duration_seconds,sample_rate,reviewed_at').eq('project_id',project.id).eq('user_id',user.id).order('created_at',{ascending:false}).limit(1).maybeSingle();if(score)setTranscription({id:score.id,status:score.status,notes:score.note_events as TranscriptionResult['notes'],durationSeconds:Number(score.audio_duration_seconds||0),sampleRate:score.sample_rate,reviewed_at:score.reviewed_at} as SavedTranscription);const {data:mix}=await supabase.from('instrumental_arrangements').select('id,engine_version,tempo_bpm,key_signature,duration_seconds,chord_progression,tracks').eq('project_id',project.id).eq('user_id',user.id).order('created_at',{ascending:false}).limit(1).maybeSingle();if(mix)setArrangement({id:mix.id,data:{engineVersion:mix.engine_version,tempoBpm:mix.tempo_bpm,keySignature:mix.key_signature,durationSeconds:Number(mix.duration_seconds),chords:mix.chord_progression as Arrangement['chords'],sections:[],tracks:mix.tracks as Arrangement['tracks']}});setLibraryOpen(false);setNotice('Project opened. Update its settings or continue building the instrumental.')}catch(error){setNotice(error instanceof Error?error.message:'Could not open this project.')}finally{setProjectLoading(false)}}}><div className="project-icon"><Disc3 size={18}/></div><div><b>{project.title}</b><small>{project.genre||'No genre'} · {project.mood||'No mood'} · {new Date(project.created_at).toLocaleDateString()}</small></div><span className="project-open-label">{projectLoading?'Opening…':'Open & edit'}</span></button>)}</div>}</section>}
         <div className="intro"><div><div className="eyebrow"><span/> THE MELODY-INSPIRED STUDIO</div><h1>Your melody.<br/><em>Your sound.</em> Your beat.</h1><p>Start with a tune in your head. Build the instrumental around it.</p></div><div className="intro-art"><div className="orb orb-a"/><div className="orb orb-b"/><div className="art-core"><AudioLines size={42}/></div><div className="art-ring ring-one"/><div className="art-ring ring-two"/></div></div>
         <div className="studio-grid">
           <section className="panel">
@@ -436,12 +411,12 @@ export default function App() {
             <div className="field"><label>PROJECT NAME</label><input className="project-title-input" value={title} onChange={e=>setTitle(e.target.value)} maxLength={120} placeholder="Name your beat"/></div>
             <div className="field"><label>GENRE / STYLE</label><div className="genre-grid">{genres.map(g=><button key={g} className={genre===g?'selected':''} onClick={()=>setGenre(g)}>{g}</button>)}</div></div>
             <div className="field"><label>MOOD / ENERGY</label><div className="mood-grid">{moods.map(m=><button key={m} className={mood===m?'selected':''} onClick={()=>setMood(m)}>{m}</button>)}</div></div>
-            <div className="field"><label>YOUR DIRECTION <span className="optional">OPTIONAL</span></label><textarea value={direction} onChange={e=>setDirection(e.target.value)} placeholder="e.g. warm piano chords, deep 808s, crisp drums, spacious atmosphere..." rows={3}/></div>
+            <div className="field"><label>INSTRUMENTAL LENGTH</label><select className="project-title-input" value={beatLength} onChange={e=>setBeatLength(Number(e.target.value))}><option value={15}>15 seconds</option><option value={30}>30 seconds</option><option value={45}>45 seconds</option><option value={60}>1 minute</option><option value={90}>1 minute 30 seconds</option><option value={120}>2 minutes</option></select></div><div className="field"><label>YOUR DIRECTION <span className="optional">OPTIONAL</span></label><textarea value={direction} onChange={e=>setDirection(e.target.value)} placeholder="e.g. warm piano chords, deep 808s, crisp drums, spacious atmosphere..." rows={3}/></div>
             <div className="selection-summary"><span><Disc3 size={15}/> {genre}</span><span><Sparkles size={14}/> {mood}</span></div>
           </section>
         </div>
-        <section className="bottom-panel"><div className="bottom-copy"><div className="step">03</div><div><h2>Save your project</h2><p>{user ? 'Store your settings and melody in your private library.' : 'Sign in to securely save your melody and project settings.'}</p></div></div><div className="bottom-actions"><button className="generate-btn" onClick={saveProject} disabled={saving}>{saving ? 'Saving…' : 'Save project'} <ArrowUpRight size={17}/></button><button className="generate-btn" onClick={runTranscription} disabled={transcribing || !activeProjectId || !audioInputId}>{transcribing ? 'Transcribing… ' + Math.round(transcriptionProgress * 100) + '%' : 'Transcribe melody'} <AudioLines size={17}/></button><button className="generate-btn" onClick={buildInstrumentalArrangement} disabled={arrangementBusy || !transcription?.reviewed_at || !activeProjectId}>{arrangementBusy ? 'Building beat…' : 'Build two-worker beat'} <WandSparkles size={17}/></button></div></section>
-        {transcription && <><MelodyNoteReview notes={transcription.notes} onSave={saveReviewedMelody} saving={savingReview} reviewed={!!transcription.reviewed_at} />{transcription.reviewed_at && <div className="bottom-panel arrangement-launch"><div className="bottom-copy"><div className="step">05</div><div><h2>Neural AI generation</h2><p>This separate feature stays unavailable until a generation provider passes our tests.</p></div></div><div className="bottom-actions"><button className="generate-btn" onClick={requestAiInstrumental} disabled={generationRequestBusy}>{generationRequestBusy?'Checking worker…':'Check AI generation worker'} <WandSparkles size={17}/></button></div></div>}</>}
+        <section className="bottom-panel"><div className="bottom-copy"><div className="step">03</div><div><h2>Save your project</h2><p>{user ? 'Store your settings and melody in your private library.' : 'Sign in to securely save your melody and project settings.'}</p></div></div><div className="bottom-actions"><button className="generate-btn" onClick={saveProject} disabled={saving}>{saving ? 'Saving…' : activeProjectId ? 'Save changes' : 'Save project'}</button><button className="generate-btn" onClick={runTranscription} disabled={transcribing || !activeProjectId || !audioInputId}>{transcribing ? 'Analysing melody…' : 'Analyse melody' } <AudioLines size={17}/></button></div></section>
+        {transcription && <section className="panel analysis-result"><div className="panel-heading"><div className="step">03</div><div><h2>Melody analysed</h2><p>{transcription.notes.length} detected events · ready for your confirmation</p></div><span className="required">{transcription.reviewed_at ? 'CONFIRMED' : 'READY'}</span></div><p className="pipeline-note">VOC-Engine keeps the detected melody as the lead and builds the accompaniment around its estimated key and harmony. No pitch tables are shown.</p>{!transcription.reviewed_at ? <button className="generate-btn" onClick={async()=>{if(!supabase||!user)return;setSavingReview(true);try{const reviewedAt=new Date().toISOString();const {error}=await supabase.from('melody_transcriptions').update({reviewed_at:reviewedAt,status:'completed'}).eq('id',transcription.id).eq('user_id',user.id);if(error)throw error;setTranscription(current=>current?{...current,reviewed_at:reviewedAt,status:'completed'}:current);setNotice('Melody confirmed. Build your instrumental when ready.')}catch(error){setNotice(error instanceof Error?error.message:'Could not confirm the melody.')}finally{setSavingReview(false)}}} disabled={savingReview}>{savingReview?'Confirming…':'Use detected melody'}</button> : <button className="generate-btn" onClick={buildInstrumentalArrangement} disabled={arrangementBusy}>{arrangementBusy?'Building instrumental…':'Generate instrumental'} <WandSparkles size={16}/></button>}</section>}
         {arrangement && <><section className="panel pipeline-panel"><div className="panel-heading"><div className="step">04</div><div><h2>Two-worker beat pipeline</h2><p>Both local workers completed successfully</p></div><span className="required">READY</span></div><div className="pipeline-stages"><div className="pipeline-stage"><span className="pipeline-status complete">complete</span><div><b>MELODY WORKER</b><small>Analysed your reviewed notes and preserved their pitch and timing.</small></div></div><div className="pipeline-stage"><span className="pipeline-status complete">complete</span><div><b>ACCOMPANIMENT WORKER</b><small>Built chords, bass and drum parts around your melody.</small></div></div><div className="pipeline-stage"><span className="pipeline-status ready">ready</span><div><b>RENDER & EXPORT</b><small>Open the arrangement studio below to play, render and export the sample-based instrumental.</small></div></div></div><p className="pipeline-note">This is a rule-based arrangement pipeline, not neural AI audio generation. Your reviewed lead melody remains preserved as its own track.</p></section><ArrangementStudio arrangement={arrangement.data} savedId={arrangement.id} /></>}
         {generationRequestId && <section className="panel pipeline-panel"><div className="panel-heading"><div className="step">06</div><div><h2>AI instrumental request</h2><p>Worker accepted the job · audio is still processing</p></div><span className="required">QUEUED</span></div><p className="pipeline-note">Generation ID: <code>{generationRequestId}</code></p></section>}
         
@@ -449,6 +424,6 @@ export default function App() {
         <footer><span>VOC-ENGINE <i>●</i> YOUR SOUND, OUR GOAL.</span><span>A COOLSTONE INNOVATES PROJECT</span></footer>
       </section>
     </main>
-    {authOpen && <div className="modal-backdrop" onClick={()=>setAuthOpen(false)}><form className="auth-modal" onSubmit={handleAuth} onClick={e=>e.stopPropagation()}><button type="button" className="modal-close" onClick={()=>setAuthOpen(false)}><X size={17}/></button><div className="brand-mark modal-mark"><AudioLines size={22}/></div><div className="eyebrow">YOUR PRIVATE STUDIO</div><h2>{authMode==='signup'?'Create your account':'Welcome back'}</h2><p>{authMode==='signup'?'Save your melodies and projects in your own workspace.':'Sign in to continue to your projects.'}</p>{authMode==='signup' && <label>DISPLAY NAME<input value={displayName} onChange={e=>setDisplayName(e.target.value)} maxLength={60} placeholder="Artist name" required/></label>}<label>EMAIL ADDRESS<input type="email" autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@example.com" required/></label><label>PASSWORD<input type="password" autoComplete={authMode==='signup'?'new-password':'current-password'} value={password} onChange={e=>setPassword(e.target.value)} minLength={8} placeholder="At least 8 characters" required/></label><button className="generate-btn auth-submit" disabled={authBusy}>{authBusy?'Please wait…':authMode==='signup'?'Create account':'Sign in'} <ArrowUpRight size={16}/></button><div className="auth-switch">{authMode==='signup'?'Already have an account?':'New to VOC-Engine?'} <button type="button" onClick={()=>setAuthMode(authMode==='signup'?'signin':'signup')}>{authMode==='signup'?'Sign in':'Create account'}</button></div><small className="auth-footnote">Email and password sign-in. Email confirmation is disabled in project settings.</small></form></div>}
+    {authOpen && <div className="modal-backdrop" onClick={()=>setAuthOpen(false)}><form className="auth-modal" onSubmit={handleAuth} onClick={e=>e.stopPropagation()}><button type="button" className="modal-close" onClick={()=>setAuthOpen(false)}><X size={17}/></button><div className="brand-mark modal-mark"><AudioLines size={22}/></div><div className="eyebrow">YOUR PRIVATE STUDIO</div><h2>{authMode==='signup'?'Create your account':'Welcome back'}</h2><p>{authMode==='signup'?'Save your melodies and projects in your own workspace.':'Sign in to continue to your projects.'}</p>{authMode==='signup' && <label>DISPLAY NAME<input value={displayName} onChange={e=>setDisplayName(e.target.value)} maxLength={60} placeholder="Artist name" required/></label>}<label>EMAIL ADDRESS<input type="email" autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@example.com" required/></label><label>PASSWORD<input type="password" autoComplete={authMode==='signup'?'new-password':'current-password'} value={password} onChange={e=>setPassword(e.target.value)} minLength={8} placeholder="At least 8 characters" required/></label><button className="generate-btn auth-submit" disabled={authBusy}>{authBusy?'Please wait…':authMode==='signup'?'Create account':'Sign in'} <ArrowUpRight size={16}/></button><div className="auth-switch">{authMode==='signup'?'Already have an account?':'New to VOC-Engine?'} <button type="button" onClick={()=>setAuthMode(authMode==='signup'?'signin':'signup')}>{authMode==='signup'?'Sign in':'Create account'}</button></div><small className="auth-footnote">Secure email and password sign-in.</small></form></div>}
   </div>
 }
