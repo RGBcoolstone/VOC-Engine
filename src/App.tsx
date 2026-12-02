@@ -6,6 +6,7 @@ import type { TranscriptionResult } from './lib/transcription'
 import ArrangementStudio from './components/ArrangementStudio'
 import AudioTrimmer from './components/AudioTrimmer'
 import PlanUsagePanel from './components/PlanUsagePanel'
+import InstallBanner from './components/InstallBanner'
 import type { Arrangement } from './lib/arrangement'
 import { runBeatPipeline } from './lib/beat-pipeline'
 
@@ -346,6 +347,7 @@ export default function App() {
   }
 
   return showLanding ? <div className={`landing-page${landingLeaving ? " landing-page-exit" : ""}`}>
+    <InstallBanner/>
     <header className="landing-nav">
       <a className="brand" href="#" onClick={e=>e.preventDefault()}><span className="brand-mark"><AudioLines size={21}/></span><span>VOC<span className="brand-accent">.</span>ENGINE</span></a>
       <nav><a href="#how-it-works">How it works</a><a href="#features">Features</a></nav>
@@ -385,6 +387,7 @@ export default function App() {
       {showPremiumAd && <div className="premium-ad-backdrop" role="dialog" aria-modal="true" aria-labelledby="premium-ad-title" onClick={()=>setShowPremiumAd(false)}><div className="premium-ad" onClick={event=>event.stopPropagation()}><button className="premium-ad-close" aria-label="Close Premium offer" onClick={()=>setShowPremiumAd(false)}><X size={18}/></button><div className="premium-ad-kicker"><Sparkles size={14}/> VOC-ENGINE PREMIUM</div><h2 id="premium-ad-title">Your ideas deserve more room.</h2><p>Get up to 50 successful generations every day for ₦1,800 per month. More creator tools are on the way.</p><div className="premium-ad-price">₦1,800 <small>/ month</small></div><button className="landing-primary" onClick={()=>{setShowPremiumAd(false);enterStudio()}}>Explore plans</button><small>Premium checkout is being prepared. No payment will be taken yet.</small></div></div>}
     </main>
   </div> : <div className="app-shell">
+    <InstallBanner/>
     <aside className="sidebar">
       <a className="brand" href="#"><span className="brand-mark"><AudioLines size={21}/></span><span>VOC<span className="brand-accent">.</span>ENGINE</span></a>
       <div className="side-label">WORKSPACE</div>
