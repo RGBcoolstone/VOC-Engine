@@ -156,12 +156,9 @@ export default function ArrangementStudio({arrangement,savedId}:Props){
  }
  useEffect(()=>()=>{if(timerRef.current)window.clearTimeout(timerRef.current);const loaded=instrumentsRef.current;loaded?.lead.stop();loaded?.chords.stop();loaded?.bass.stop();loaded?.drums.stop();void contextRef.current?.close()},[])
  return <section className="panel arrangement-panel">
-  <div className="panel-heading"><div className="step">05</div><div><h2>Instrumental arrangement</h2><p>Sampled instruments · melody-led MIDI arrangement</p></div><span className="required">SAVED</span></div>
-  <div className="arrangement-stats"><div><small>TEMPO</small><b>{arrangement.tempoBpm} BPM</b></div><div><small>KEY ESTIMATE</small><b>{arrangement.keySignature}</b></div><div><small>LENGTH</small><b>{arrangement.durationSeconds.toFixed(1)}s</b></div><div><small>TRACKS</small><b>{arrangement.tracks.length}</b></div></div>
-  <div className="chord-row"><small>CHORD PROGRESSION</small><div>{arrangement.chords.map((chord,i)=><span key={i}>{chord.symbol}</span>)}</div></div>
-  <div className="section-timeline"><div className="section-timeline-heading"><b>SONG STRUCTURE</b><small>Generated section map · relative energy</small></div><div className="section-timeline-track">{(arrangement.sections ?? []).map((section,i)=><div className={'section-segment section-'+section.name.toLowerCase()} key={i} style={{flexGrow:section.duration}}><b>{section.name}</b><small>Bars {section.startBar}–{section.endBar}</small><span><i style={{width:(section.energy*100)+'%'}}/></span></div>)}</div></div>
-  <div className="arrangement-tracks">{arrangement.tracks.map(track=><div className="arrangement-track" key={track.role}><span className={'track-dot '+track.role}/><div><b>{track.name}</b><small>{track.notes.length} MIDI events · {track.role==='lead'?'Original reviewed melody':track.role==='drums'?'TR-808 drum samples':'Sampled accompaniment'}</small></div></div>)}</div>
-  <div className="mixer-heading"><div><h3>VOC Mixer</h3><p>Shape each part before exporting your instrumental</p></div><div className="mixer-heading-actions"><button className="generate-btn" type="button" onClick={()=>{setMix(structuredClone(DEFAULT_MIX));setSolo(null);stop()}}>Reset mixer</button><button className="generate-btn" type="button" onClick={saveMix} disabled={mixSaving||mixLoading}>{mixSaving?'Saving…':'Save mixer settings'}</button></div></div>
+  <div className="panel-heading"><div className="step">04</div><div><h2>Your instrumental is ready</h2><p>Preview it, shape the sound and export your beat</p></div><span className="required">READY</span></div>
+
+  <div className="mixer-heading"><div><h3>Sound controls</h3><p>Adjust the instruments if you want to fine-tune the beat</p></div><div className="mixer-heading-actions"><button className="generate-btn" type="button" onClick={()=>{setMix(structuredClone(DEFAULT_MIX));setSolo(null);stop()}}>Reset mixer</button><button className="generate-btn" type="button" onClick={saveMix} disabled={mixSaving||mixLoading}>{mixSaving?'Saving…':'Save mixer settings'}</button></div></div>
   {mixLoading&&<p className="pipeline-note">Loading saved mixer settings…</p>}
   <div className="voc-mixer">{(['lead','chords','bass','drums'] as Role[]).map(role=>{
    const track=mix[role],name=role==='lead'?'Lead melody':role==='chords'?'Chords':role==='bass'?'Bass':'Drums'
@@ -178,6 +175,6 @@ export default function ArrangementStudio({arrangement,savedId}:Props){
    <button className="generate-btn" onClick={()=>downloadBlob(arrangementToJson(arrangement),'voc-engine-arrangement.json')} disabled={busy}><FileJson size={15}/> Export JSON</button>
   </div>
   {status&&<p className="pipeline-note" role="status">{status}</p>}
-  <p className="pipeline-note">Saved arrangement: <code>{savedId}</code>. Mixer controls apply to sampled preview and WAV export. MIDI and JSON remain the source arrangement exports. Sample assets load from external hosts, so an internet connection is required. This is a sample-based MIDI render, not yet the final AI beat-generation engine.</p>
+
  </section>
 }
