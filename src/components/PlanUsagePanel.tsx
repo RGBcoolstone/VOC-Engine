@@ -18,6 +18,9 @@ export default function PlanUsagePanel({ userId, refreshKey, onUpgradeInfo, onSi
   const [resetAt, setResetAt] = useState('')
   const [loading, setLoading] = useState(false)
   const [loadError, setLoadError] = useState('')
+  const [billingBusy, setBillingBusy] = useState(false)
+  const [billingNotice, setBillingNotice] = useState('')
+  const [localRefresh, setLocalRefresh] = useState(0)
 
   useEffect(() => {
     let active = true
@@ -64,8 +67,21 @@ export default function PlanUsagePanel({ userId, refreshKey, onUpgradeInfo, onSi
 
     void loadUsage()
     return () => { active = false }
-  }, [userId, refreshKey])
+  }, [userId, refreshKey, localRefresh])
 
+  async function startCheckout() {
+    if (!supabase) return setBillingNotice('Billing is not configured.')
+    if (!userId) return onSignIn()
+    setBillingBusy(true); setBillingNotice('')
+    try {
+      const { data, error } = await supabase.functions.invoke('paystack-initialize', { body: {} })
+      if (error || typeof data?.authorization_url !== 'string' || !data.authorization_url.startsWith('https://checkout.paystack.com/')) throw new Error(data?.error || 'Could not start secure checkout.')
+      window.location.assign(data.authorization_url)
+    } catch (error) {
+      setBillingNotice(error instanceof Error ? error.message : 'Could not start checkout.')
+      setBillingBusy(false)
+    }
+  }
   const remaining = Math.max(limit - used, 0)
   const percentage = Math.min((used / limit) * 100, 100)
   const resetLabel = resetAt
@@ -111,8 +127,9 @@ export default function PlanUsagePanel({ userId, refreshKey, onUpgradeInfo, onSi
           <li><Check size={13} /> Your melody-first workflow</li>
           <li><Sparkles size={13} /> More Pro benefits to be announced</li>
         </ul>
-        <button className="pro-interest-button" onClick={onUpgradeInfo}>Pro access coming soon <ArrowUpRight size={14} /></button>
-        <small>No payment setup. Pro access is not currently for sale.</small>
+        {billingNotice && <p className="plan-error" role="status">{billingNotice}</p>}
+        <button className="pro-interest-button" onClick={startCheckout} disabled={billingBusy}>{billingBusy ? "Please wait…" : "Upgrade to Pro"} <ArrowUpRight size={14} /></button>
+        <small>₦3,000 for 30 days · Test checkout only. No live payments.</small>
       </div>
     </section>
   )
