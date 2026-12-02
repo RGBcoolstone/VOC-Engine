@@ -5,6 +5,7 @@ import { supabase } from './lib/supabase'
 import type { TranscriptionResult } from './lib/transcription'
 import MelodyNoteReview from './components/MelodyNoteReview'
 import ArrangementStudio from './components/ArrangementStudio'
+import AudioTrimmer from './components/AudioTrimmer'
 import PlanUsagePanel from './components/PlanUsagePanel'
 import { createArrangement, type Arrangement } from './lib/arrangement'
 
@@ -445,6 +446,7 @@ export default function App() {
             <div className="or-line"><span/> OR <span/></div>
             <button className={`record-btn ${recording?'recording':''}`} onClick={recording ? stopRecording : startRecording} disabled={recordingBusy}><span className="record-dot"/>{recordingBusy ? 'Requesting microphone…' : recording ? 'Stop recording' : 'Record a melody'} <Mic size={16}/></button>
             {file && audioPreviewUrl && <div className="audio-preview"><div className="audio-preview-label"><FileAudio2 size={14}/> MELODY PREVIEW</div><audio controls preload="metadata" src={audioPreviewUrl}/></div>}
+            {file && <AudioTrimmer file={file} onTrim={trimmed => { setFile(trimmed); setActiveProjectId(''); setAudioInputId(''); setTranscription(null); setArrangement(null); setPipelinePlan(null); setNotice('Trimmed audio replaced the current sample. Save the project again to use it.') }} />}
             <div className="hint"><Clock3 size={14}/> Record a short idea, preview it, then save it to your library.</div>
           </section>
           <section className="panel">
