@@ -36,7 +36,7 @@ export function runMelodyWorker(input: MelodyNote[], durationSeconds: number): M
       Number.isFinite(note.confidence) &&
       note.pitchMidi >= 0 && note.pitchMidi <= 127 &&
       note.startTimeSeconds >= 0 &&
-      note.startTimeSeconds < durationSeconds &&
+      note.startTimeSeconds <= durationSeconds - 0.025 &&
       note.durationSeconds > 0
     )
     .map(note => ({
