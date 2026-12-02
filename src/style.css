@@ -169,3 +169,47 @@ button:disabled{opacity:.6;cursor:wait}.account-pill{display:flex;align-items:ce
 .plan-signin-button{max-width:240px;margin-top:20px}
 @media(max-width:760px){.plan-usage-panel{grid-template-columns:1fr}.plan-pro-card{padding:18px}}
 @media(max-width:480px){.plan-usage-main{padding:16px}.usage-numbers strong{font-size:22px}.usage-foot{align-items:flex-start;flex-direction:column}}
+
+/* CoolStone Innovates brand motion */
+.landing-company{display:inline-flex;margin-bottom:13px;color:#9b83b7;font-size:8px;font-weight:850;letter-spacing:2px}
+.landing-mantra{margin-top:24px;color:#d8c7e8;font-size:12px;font-weight:750;letter-spacing:.35px}
+.landing-page{opacity:1;transform:translateY(0);transition:opacity .42s ease,transform .42s cubic-bezier(.2,.75,.25,1)}
+.landing-page-exit{opacity:0;transform:translateY(-14px) scale(.992);pointer-events:none}
+.landing-nav{animation:brand-drop .65s both}
+.landing-copy{animation:hero-rise .8s .08s both}
+.landing-visual{animation:visual-arrive .95s .14s both}
+.landing-statement,.landing-feature-band{animation:section-rise .8s .2s both}
+.landing-steps article{animation:section-rise .7s both}
+.landing-steps article:nth-child(2){animation-delay:.12s}
+.landing-steps article:nth-child(3){animation-delay:.24s}
+.visual-card{animation:card-float 7s ease-in-out infinite}
+.visual-orbit.orbit-a{animation:orbit-turn 22s linear infinite}
+.visual-orbit.orbit-b{animation:orbit-turn 28s linear infinite reverse}
+.waveform i{transform-origin:center;animation:wave-dance 1.35s ease-in-out infinite alternate}
+.waveform i:nth-child(3n){animation-delay:-.55s}
+.waveform i:nth-child(4n){animation-delay:-.9s}
+.landing-primary,.landing-nav-cta,.landing-feature-band>button{transition:transform .22s ease,box-shadow .22s ease}
+.landing-primary:hover,.landing-nav-cta:hover,.landing-feature-band>button:hover{transform:translateY(-3px);box-shadow:0 14px 38px #a64edc35}
+.app-shell{animation:studio-arrive .62s cubic-bezier(.2,.75,.25,1) both}
+.app-shell .content>.intro,.app-shell .studio-grid,.app-shell .bottom-panel{animation:section-rise .65s both}
+.app-shell .studio-grid{animation-delay:.08s}
+.landing-footer span:last-child,footer span:last-child{color:#8d789d}
+@keyframes brand-drop{from{opacity:0;transform:translateY(-12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes hero-rise{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:translateY(0)}}
+@keyframes visual-arrive{from{opacity:0;transform:translateX(28px) scale(.96)}to{opacity:1;transform:translateX(0) scale(1)}}
+@keyframes section-rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+@keyframes studio-arrive{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes card-float{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-10px) rotate(-1deg)}}
+@keyframes orbit-turn{from{rotate:0deg}to{rotate:360deg}}
+@keyframes wave-dance{from{scale:1 .55}to{scale:1 1.18}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+@media(max-width:680px){.landing-nav{padding:0 16px}.landing-nav nav{gap:12px}.landing-nav nav a{font-size:9px}.landing-main{padding:0 18px}.landing-hero{grid-template-columns:1fr;padding:54px 0 46px;gap:5px}.landing-visual{height:300px;transform:scale(.88);transform-origin:center top;margin-bottom:-28px}.visual-orbit{max-width:95vw}.landing-feature-band{align-items:flex-start;flex-direction:column}.landing-mantra{font-size:11px}}
+
+
+/* Scroll-triggered reveal for landing-page sections */
+.scroll-reveal{opacity:0;transform:translate3d(0,34px,0);filter:blur(5px);transition:opacity .72s ease,transform .78s cubic-bezier(.2,.72,.22,1),filter .72s ease;will-change:opacity,transform,filter}
+.scroll-reveal.is-visible{opacity:1;transform:translate3d(0,0,0);filter:blur(0)}
+.landing-steps>.scroll-reveal:nth-child(2){transition-delay:.08s}
+.landing-steps>.scroll-reveal:nth-child(3){transition-delay:.16s}
+.landing-steps>.scroll-reveal:nth-child(4){transition-delay:.24s}
+@media(prefers-reduced-motion:reduce){.scroll-reveal,.scroll-reveal.is-visible{opacity:1;transform:none;filter:none;transition:none;will-change:auto}}

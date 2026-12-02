@@ -16,6 +16,7 @@ type SavedTranscription = TranscriptionResult & { id: string; status: string; re
 
 export default function App() {
   const [showLanding, setShowLanding] = useState(true)
+  const [landingLeaving, setLandingLeaving] = useState(false)
   const [genre, setGenre] = useState('Trap')
   const [mood, setMood] = useState('Dark')
   const [direction, setDirection] = useState('')
@@ -52,6 +53,28 @@ export default function App() {
   const [libraryOpen, setLibraryOpen] = useState(false)
   const [projects, setProjects] = useState<SavedProject[]>([])
   const fileRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    if (!showLanding) return
+    const targets = document.querySelectorAll(
+      '.landing-main > section:not(.landing-hero), .landing-steps > *, .landing-feature-band'
+    )
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    if (!('IntersectionObserver' in window)) return
+    const observer = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('is-visible')
+          observer.unobserve(entry.target)
+        }
+      })
+    }, { threshold: 0.14, rootMargin: '0px 0px -7% 0px' })
+    targets.forEach(target => {
+      target.classList.add('scroll-reveal')
+      observer.observe(target)
+    })
+    return () => observer.disconnect()
+  }, [showLanding])
 
   useEffect(() => {
     if (!file) { setAudioPreviewUrl(''); return }
@@ -352,25 +375,31 @@ export default function App() {
     } finally { setPreparing(false) }
   }
 
+  function enterStudio() {
+    if (landingLeaving) return
+    setLandingLeaving(true)
+    window.setTimeout(() => setShowLanding(false), 420)
+  }
+
   async function signOut() {
     if (!supabase) return
     const { error } = await supabase.auth.signOut()
     setNotice(error ? error.message : 'You have signed out.')
   }
 
-  return showLanding ? <div className="landing-page">
+  return showLanding ? <div className={`landing-page${landingLeaving ? " landing-page-exit" : ""}`}>
     <header className="landing-nav">
       <a className="brand" href="#" onClick={e=>e.preventDefault()}><span className="brand-mark"><AudioLines size={21}/></span><span>VOC<span className="brand-accent">.</span>ENGINE</span></a>
       <nav><a href="#how-it-works">How it works</a><a href="#features">Features</a></nav>
-      <button className="landing-nav-cta" onClick={()=>setShowLanding(false)}>Open studio <ArrowUpRight size={15}/></button>
+      <button className="landing-nav-cta" onClick={enterStudio}>Open studio <ArrowUpRight size={15}/></button>
     </header>
     <main className="landing-main">
       <section className="landing-hero">
         <div className="landing-copy">
-          <div className="landing-kicker"><i/> MELODY-INSPIRED INSTRUMENTAL STUDIO</div>
+          <div className="landing-company">A COOLSTONE INNOVATES COMPANY</div><div className="landing-kicker"><i/> MELODY-INSPIRED INSTRUMENTAL STUDIO</div>
           <h1>The tune in your head.<br/><em>The sound of your own.</em></h1>
           <p>Bring a melody. Choose your mood. Shape the instrumental around the sound you imagined.</p>
-          <div className="landing-actions"><button className="landing-primary" onClick={()=>setShowLanding(false)}>Start creating <ArrowUpRight size={17}/></button><a href="#how-it-works">See how it works <ChevronDown size={15}/></a></div>
+          <div className="landing-mantra">VOC-Engine — your sound, our goal.</div><div className="landing-actions"><button className="landing-primary" onClick={enterStudio}>Start creating <ArrowUpRight size={17}/></button><a href="#how-it-works">See how it works <ChevronDown size={15}/></a></div>
           <div className="landing-proof"><span><i/> Melody-first workflow</span><span><i/> Your creative direction</span><span><i/> Private project library</span></div>
         </div>
         <div className="landing-visual" aria-label="Abstract neon audio waveform artwork">
@@ -383,8 +412,8 @@ export default function App() {
       <section className="landing-statement" id="how-it-works"><div className="landing-section-label">FROM A HUM TO A WHOLE VIBE</div><h2>Start with a melody.<br/><em>Build everything around it.</em></h2><p>VOC-Engine is designed to make your melody the starting point of the creative process — not an afterthought.</p>
         <div className="landing-steps"><article><b>01</b><div className="landing-step-icon"><Upload size={20}/></div><h3>Bring your melody</h3><p>Upload an audio idea or record a melody directly in the studio.</p></article><article><b>02</b><div className="landing-step-icon"><SlidersHorizontal size={20}/></div><h3>Shape your sound</h3><p>Choose a genre, mood and creative direction for your instrumental.</p></article><article><b>03</b><div className="landing-step-icon"><Disc3 size={20}/></div><h3>Build your library</h3><p>Save your ideas and keep your music projects organised in one place.</p></article></div>
       </section>
-      <section className="landing-feature-band" id="features"><div><span>MADE FOR YOUR PROCESS</span><h2>Your idea leads.<br/>Your style follows.</h2></div><p>From trap and Afrobeats to R&B, drill and beyond, VOC-Engine gives you a focused space to develop your sound. The generation engine is still being integrated, so no generated audio is promised until it is genuinely ready.</p><button onClick={()=>setShowLanding(false)}>Enter the studio <ArrowUpRight size={16}/></button></section>
-      <footer className="landing-footer"><span>VOC-ENGINE <i>●</i> YOUR MELODY. YOUR SOUND. YOUR BEAT.</span><span>BUILT FOR THE SOUND IN YOUR HEAD.</span></footer>
+      <section className="landing-feature-band" id="features"><div><span>MADE FOR YOUR PROCESS</span><h2>Your idea leads.<br/>Your style follows.</h2></div><p>From trap and Afrobeats to R&B, drill and beyond, VOC-Engine gives you a focused space to develop your sound. The generation engine is still being integrated, so no generated audio is promised until it is genuinely ready.</p><button onClick={enterStudio}>Enter the studio <ArrowUpRight size={16}/></button></section>
+      <footer className="landing-footer"><span>VOC-ENGINE <i>●</i> YOUR SOUND, OUR GOAL.</span><span>AN INNOVATION BY COOLSTONE INNOVATES</span></footer>
     </main>
   </div> : <div className="app-shell">
     <aside className="sidebar">
@@ -433,7 +462,7 @@ export default function App() {
         {generationRequestId && <section className="panel pipeline-panel"><div className="panel-heading"><div className="step">06</div><div><h2>AI instrumental request</h2><p>Worker accepted the job · audio is still processing</p></div><span className="required">QUEUED</span></div><p className="pipeline-note">Generation ID: <code>{generationRequestId}</code></p></section>}
         {pipelinePlan && <section className="panel pipeline-panel"><div className="panel-heading"><div className="step">04</div><div><h2>Orchestration plan</h2><p>{pipelinePlan.generationAvailable ? 'Generation provider available' : 'Planning mode · generation provider not yet validated'}</p></div><span className="required">{pipelinePlan.mode.replace('_', ' ').toUpperCase()}</span></div><div className="pipeline-stages">{pipelinePlan.pipeline.map(stage=><div className="pipeline-stage" key={stage.id}><span className={`pipeline-status ${stage.status}`}>{stage.status}</span><div><b>{stage.id.replace('-', ' ').toUpperCase()}</b><small>{stage.description}</small></div></div>)}</div><p className="pipeline-note">{pipelinePlan.message}</p><p className="pipeline-note">Saved plan ID: <code>{pipelinePlan.requestId}</code> · {new Date(pipelinePlan.createdAt).toLocaleString()}</p></section>}
         {notice && <div className="notice" role="status">{notice}<button onClick={()=>setNotice('')} aria-label="Dismiss"><X size={15}/></button></div>}
-        <footer><span>VOC-ENGINE <i>●</i> BUILDING THE SOUND OF WHAT'S NEXT</span><span>YOUR MELODY IS THE BLUEPRINT.</span></footer>
+        <footer><span>VOC-ENGINE <i>●</i> YOUR SOUND, OUR GOAL.</span><span>A COOLSTONE INNOVATES PROJECT</span></footer>
       </section>
     </main>
     {authOpen && <div className="modal-backdrop" onClick={()=>setAuthOpen(false)}><form className="auth-modal" onSubmit={handleAuth} onClick={e=>e.stopPropagation()}><button type="button" className="modal-close" onClick={()=>setAuthOpen(false)}><X size={17}/></button><div className="brand-mark modal-mark"><AudioLines size={22}/></div><div className="eyebrow">YOUR PRIVATE STUDIO</div><h2>{authMode==='signup'?'Create your account':'Welcome back'}</h2><p>{authMode==='signup'?'Save your melodies and projects in your own workspace.':'Sign in to continue to your projects.'}</p>{authMode==='signup' && <label>DISPLAY NAME<input value={displayName} onChange={e=>setDisplayName(e.target.value)} maxLength={60} placeholder="Artist name" required/></label>}<label>EMAIL ADDRESS<input type="email" autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@example.com" required/></label><label>PASSWORD<input type="password" autoComplete={authMode==='signup'?'new-password':'current-password'} value={password} onChange={e=>setPassword(e.target.value)} minLength={8} placeholder="At least 8 characters" required/></label><button className="generate-btn auth-submit" disabled={authBusy}>{authBusy?'Please wait…':authMode==='signup'?'Create account':'Sign in'} <ArrowUpRight size={16}/></button><div className="auth-switch">{authMode==='signup'?'Already have an account?':'New to VOC-Engine?'} <button type="button" onClick={()=>setAuthMode(authMode==='signup'?'signin':'signup')}>{authMode==='signup'?'Sign in':'Create account'}</button></div><small className="auth-footnote">Email and password sign-in. Email confirmation is disabled in project settings.</small></form></div>}
