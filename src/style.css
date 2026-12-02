@@ -467,3 +467,22 @@ button:disabled{opacity:.6;cursor:wait}.account-pill{display:flex;align-items:ce
 @keyframes premium-rise{from{opacity:0;transform:translateY(16px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
 @media(max-width:680px){.plan-showcase{padding:48px 0}.plan-carousel{grid-template-columns:1fr}.plan-showcase-card{padding:20px}.member-stats{gap:8px}.member-stats>div{padding:14px}.member-stats strong{font-size:23px}.premium-ad{padding:25px 21px}}
 @media(prefers-reduced-motion:reduce){.plan-showcase-card,.premium-ad-backdrop,.premium-ad{animation:none!important;transition:none!important}}
+
+
+/* Install app banner and platform instructions */
+.install-banner{position:relative;z-index:125;display:flex;align-items:center;gap:12px;width:min(100% - 32px,1040px);margin:12px auto 0;padding:11px 13px;border:1px solid #51405b;border-radius:12px;background:linear-gradient(105deg,#211a2b,#11131c 72%);box-shadow:0 10px 30px #0004;color:#f4eff7}
+.install-banner-icon{display:grid;place-items:center;flex:0 0 36px;width:36px;height:36px;border:1px solid #80517e;border-radius:10px;background:#a3447c25;color:#f1a0c4}
+.install-banner-copy{display:grid;gap:3px;flex:1;min-width:0}
+.install-banner-copy strong{font-size:11px;letter-spacing:.1px}
+.install-banner-copy span{font-size:9px;color:#a9aab7;line-height:1.4}
+.install-banner-action{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:34px;padding:0 12px;border:0;border-radius:8px;background:linear-gradient(100deg,#f04472,#a64edc 65%,#477ef0);color:white;font-size:9px;font-weight:850;white-space:nowrap}
+.install-banner-close,.install-help-close{display:grid;place-items:center;flex:0 0 30px;width:30px;height:30px;border:0;border-radius:8px;background:transparent;color:#a9aab7}
+.install-banner-close:hover,.install-help-close:hover{background:#ffffff12;color:#fff}
+.install-help-backdrop{position:fixed;inset:0;z-index:150;display:grid;place-items:center;padding:18px;background:#05060bdc;backdrop-filter:blur(8px)}
+.install-help{position:relative;width:min(100%,390px);padding:26px;border:1px solid #59415f;border-radius:16px;background:linear-gradient(145deg,#211a2b,#101117);box-shadow:0 28px 100px #000b;color:#f4eff7}
+.install-help-close{position:absolute;right:12px;top:12px}
+.install-help h2{margin:18px 0 12px;font-size:21px;line-height:1.2;letter-spacing:-.6px}
+.install-help ol{display:grid;gap:11px;padding-left:20px;color:#c4c1ce;font-size:11px;line-height:1.55}
+.install-help p{font-size:10px;line-height:1.6;color:#9699a7}
+.install-help-done{width:100%;min-height:39px;margin-top:12px;border:0;border-radius:8px;background:linear-gradient(100deg,#f04472,#a64edc 65%,#477ef0);color:#fff;font-size:10px;font-weight:850}
+@media(max-width:520px){.install-banner{width:calc(100% - 20px);gap:8px;margin-top:9px;padding:9px}.install-banner-icon{flex-basis:32px;width:32px;height:32px}.install-banner-copy strong{font-size:10px}.install-banner-copy span{font-size:8px}.install-banner-action{min-height:32px;padding:0 9px;font-size:8px}.install-banner-close{flex-basis:26px;width:26px}.install-help{padding:23px 20px}}
