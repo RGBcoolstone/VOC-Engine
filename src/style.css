@@ -400,3 +400,21 @@ button:disabled{opacity:.6;cursor:wait}.account-pill{display:flex;align-items:ce
 
 .pipeline-status.complete{background:#15372f;color:#86e3c2}
 .pipeline-status.ready{background:#24283d;color:#b9c5ff}
+
+
+/* Workflow polish */
+.analysis-result{margin-top:15px}
+.analysis-result .pipeline-note{margin:0 0 14px}
+.analysis-result>.generate-btn{min-width:190px}
+.project-row{width:100%;text-align:left;color:inherit;cursor:pointer;transition:border-color .18s,background .18s}
+.project-row:hover,.project-row:focus-visible{border-color:#a75b8e;background:#1b1723;outline:none}
+.project-open-label{margin-left:auto;color:#ed8bb1;font-size:9px;white-space:nowrap}
+.project-title-input{appearance:auto}
+.landing-nav-cta,.landing-primary,.landing-feature-band button{justify-content:center}
+@media(max-width:680px){
+  .app-shell{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+  .sidebar{position:fixed!important;inset:auto 0 0!important;display:flex!important;flex-direction:row!important;width:100%!important;height:calc(72px + env(safe-area-inset-bottom))!important;min-height:0!important;padding:5px 8px calc(5px + env(safe-area-inset-bottom))!important;z-index:100!important}
+  .sidebar>.nav-item{display:flex!important;flex:1 1 0!important}
+  .project-open-label{font-size:8px}
+  .analysis-result>.generate-btn{width:100%}
+}
