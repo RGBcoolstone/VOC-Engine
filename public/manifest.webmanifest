@@ -1,0 +1,22 @@
+{
+  "id": "/",
+  "name": "VOC-Engine — Your sound, our goal.",
+  "short_name": "VOC-Engine",
+  "description": "A melody-first instrumental studio. Turn your melody into your next sound.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui", "browser"],
+  "orientation": "any",
+  "background_color": "#08090d",
+  "theme_color": "#08090d",
+  "categories": ["music", "entertainment", "productivity"],
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
