@@ -164,8 +164,8 @@ function chooseMelodyAwareDegree(
         tension += weight * (scaleTone ? 0.28 : 1.15) * accent
       }
     }
-    const progressionBias = degree === preferredDegree ? 1.15 : 0
-    const repeatPenalty = previousDegree === degree ? 0.65 : 0
+    const progressionBias = degree === preferredDegree ? 2.8 : 0
+    const repeatPenalty = previousDegree === degree ? 0.35 : 0
     const cadenceBias = barIndex === totalBars - 1 && (degree === 0 || degree === 5) ? 0.9 : 0
     return { degree, score: support - tension + progressionBias - repeatPenalty + cadenceBias }
   })
@@ -220,10 +220,16 @@ export function createArrangement(notes: MelodyNote[], genre: string, mood: stri
 
     const voicing = chordVoicing(key.tonic, triad, previousVoicing)
     previousVoicing = voicing
-    voicing.forEach((pitch, index) => {
-      const noteStart = start + (index === 2 && genre === 'Trap' ? beat * 0.5 : 0)
-      if (noteStart < duration) chordNotes.push(makeNote(pitch, noteStart, Math.min(remaining - (noteStart - start), barDuration * 0.88), Math.round((mood === 'Dreamy' ? 48 : 56) * energy)))
-    })
+    // Re-articulate the harmony twice per bar instead of holding one dense block chord.
+    // Shorter chord pulses leave room for the lead and keep the backing rhythm clearer.
+    for (const pulse of [0, 2]) {
+      const pulseStart = start + pulse * beat
+      if (pulseStart >= duration) continue
+      voicing.forEach((pitch, index) => {
+        const noteStart = pulseStart + (genre === 'Trap' && index === 2 ? beat * 0.08 : 0)
+        if (noteStart < duration) chordNotes.push(makeNote(pitch, noteStart, Math.min(beat * 1.72, duration - noteStart), Math.round((mood === 'Dreamy' ? 42 : 48) * energy)))
+      })
+    }
 
     const bassPitch = 36 + root
     bassBeats.forEach((beatOffset, index) => {
@@ -263,7 +269,7 @@ export function createArrangement(notes: MelodyNote[], genre: string, mood: stri
   }
 
   return {
-    engineVersion: 'voc-arranger-0.4.0',
+    engineVersion: 'voc-arranger-0.5.0',
     tempoBpm: tempo,
     keySignature: N[key.tonic] + (key.minor ? ' minor' : ' major'),
     durationSeconds: duration,
