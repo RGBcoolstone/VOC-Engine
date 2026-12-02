@@ -207,8 +207,8 @@ button:disabled{opacity:.6;cursor:wait}.account-pill{display:flex;align-items:ce
 
 
 /* Scroll-triggered reveal for landing-page sections */
-.scroll-reveal{opacity:0;transform:translate3d(0,34px,0);filter:blur(5px);transition:opacity .72s ease,transform .78s cubic-bezier(.2,.72,.22,1),filter .72s ease;will-change:opacity,transform,filter}
-.scroll-reveal.is-visible{opacity:1;transform:translate3d(0,0,0);filter:blur(0)}
+.scroll-reveal{opacity:0;transform:translateY(16px);transition:opacity .42s ease,transform .48s cubic-bezier(.2,.72,.22,1)}
+.scroll-reveal.is-visible{opacity:1;transform:translateY(0)}
 .landing-steps>.scroll-reveal:nth-child(2){transition-delay:.08s}
 .landing-steps>.scroll-reveal:nth-child(3){transition-delay:.16s}
 .landing-steps>.scroll-reveal:nth-child(4){transition-delay:.24s}
