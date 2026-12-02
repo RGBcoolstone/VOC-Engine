@@ -66,3 +66,4 @@ end;
 $$;
 
 revoke all on function public.activate_pro_from_payment(text, timestamptz) from public, anon, authenticated;
+grant execute on function public.activate_pro_from_payment(text, timestamptz) to service_role;
