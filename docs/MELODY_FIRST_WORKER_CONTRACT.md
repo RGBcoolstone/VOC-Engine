@@ -41,11 +41,30 @@ The worker must reject unsupported requests with a non-2xx response and a safe e
 7. Store the final WAV privately and persist job status, output storage reference, errors, and quality-check results against `generation_id`.
 8. Never report a job as completed until the final audio has passed validation.
 
+## ACE-Step 1.5 adapter strategy
+
+The first adapter candidate should use ACE-Step's **Lego** task, not its generic text-to-music or cover task:
+
+- The official inference guide describes `lego` as generating a specific instrument track in the context of existing audio.
+- Lego is documented as **Base Model Only**. The worker must check that the configured ACE-Step instance has a compatible base model loaded; a turbo-only instance is not sufficient.
+- The source melody is uploaded to ACE-Step as `src_audio` with `task_type=lego`.
+- Generate separate layers in sequential jobs, for example drums, bass, keyboard, and guitar/synth. Each instruction must explicitly name the requested track.
+- The reviewed note events are used by VOC-Engine to derive tempo, key, chord hints, and a constrained arrangement brief. ACE-Step's documented request schema does not accept VOC's `note_events` as a native MIDI-conditioning field, so do not claim exact note-by-note conditioning.
+- Keep the original lead audio untouched and mix it separately with the generated layers after the model output has passed validation.
+
+ACE-Step's documented task API is asynchronous: submit with `POST /release_task`, poll `POST /query_result`, and fetch output from `/v1/audio`. The worker adapter must handle that lifecycle and must not expose the model server directly to the public browser.
+
+**Important test gate:** Lego is a candidate for producing accompaniment stems, not proof that the output will be clean or harmonically correct. Before enabling it for users, run the supplied test melody through each requested layer, verify that the result is actually the intended isolated instrument track, check tempo/key/harmony, listen for vocal leakage, and compare the final mix against the untouched source. If a layer contains a replacement lead, vocals, or incompatible harmony, reject the job instead of exporting it.
+
+References:
+- ACE-Step inference task types: https://ace-step.github.io/ACE-Step-1.5/en/INFERENCE
+- ACE-Step async REST API: https://github.com/ACE-Music/ACE-Step-1.5/blob/main/docs/en/API.md
+
 ## Provider adapter notes
 
 ACE-Step 1.5 is a candidate model, not a configured production endpoint. Its public demo is not a stable worker API. A deployment must supply an actual reachable inference worker and implement this contract; do not point the production function directly at a demo URL.
 
-The model may generate a full musical continuation rather than isolated accompaniment. If the selected inference path cannot reliably produce a backing-only layer, the worker must separate/validate the generated accompaniment or fail the job. The original lead must still be mixed from the untouched source recording.
+The ACE-Step Lego task is specifically intended to generate an instrument track in the context of existing audio, but its real output must still be tested for stem isolation and musical fit. The original lead must always be mixed from the untouched source recording.
 
 ## Configuration
 
