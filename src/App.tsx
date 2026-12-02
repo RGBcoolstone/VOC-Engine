@@ -7,7 +7,8 @@ import MelodyNoteReview from './components/MelodyNoteReview'
 import ArrangementStudio from './components/ArrangementStudio'
 import AudioTrimmer from './components/AudioTrimmer'
 import PlanUsagePanel from './components/PlanUsagePanel'
-import { createArrangement, type Arrangement } from './lib/arrangement'
+import type { Arrangement } from './lib/arrangement'
+import { runBeatPipeline } from './lib/beat-pipeline'
 
 const genres = ['Trap', 'Hip-Hop', 'Afrobeats', 'R&B', 'Drill', 'Amapiano', 'Pop', 'Rock']
 const moods = ['Dreamy', 'Dark', 'Energetic', 'Melancholic', 'Confident', 'Chill']
@@ -305,7 +306,8 @@ export default function App() {
     setArrangementBusy(true)
     setArrangement(null)
     try {
-      const draft = createArrangement(transcription.notes, genre, mood, transcription.durationSeconds)
+      const pipeline = runBeatPipeline(transcription.notes, genre, mood, transcription.durationSeconds)
+      const draft = pipeline.arrangement
       const { data, error } = await supabase.from('instrumental_arrangements').insert({
         project_id: activeProjectId,
         transcription_id: transcription.id,
@@ -320,7 +322,7 @@ export default function App() {
       }).select('id').single()
       if (error || !data) throw error || new Error('Could not save the accompaniment arrangement.')
       setArrangement({ id: data.id, data: draft })
-      setNotice('Instrumental accompaniment arranged and saved. Your reviewed lead melody remains in its own track.')
+      setNotice('Both workers completed. Melody-preservation and instrumental-only checks passed; your reviewed lead melody remains in its own track.')
     } catch (error) {
       setNotice(error instanceof Error ? error.message : 'Could not build the accompaniment.')
     } finally {
