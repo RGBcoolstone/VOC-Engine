@@ -264,7 +264,7 @@ export default function App() {
         audioFile = new File([blob], input.original_filename || 'melody-audio', { type: input.mime_type || blob.type || 'audio/wav' })
       }
       const { transcribeMelody } = await import('./lib/transcription')
-      const result = await transcribeMelody(audioFile)
+      const result = await transcribeMelody(audioFile, () => undefined)
       const status = 'needs_review'
       const { data: saved, error: saveError } = await supabase.from('melody_transcriptions').insert({
         project_id: activeProjectId, audio_input_id: audioInputId, user_id: user.id,
