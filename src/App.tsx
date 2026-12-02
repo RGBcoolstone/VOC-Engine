@@ -14,6 +14,40 @@ const moods = ['Dreamy', 'Dark', 'Energetic', 'Melancholic', 'Confident', 'Chill
 type SavedProject = { id: string; title: string; genre: string | null; mood: string | null; prompt?: string | null; created_at: string }
 type SavedTranscription = TranscriptionResult & { id: string; status: string; reviewed_at?: string | null }
 
+async function convertAudioBlobToWav(blob: Blob): Promise<File> {
+  const AudioContextClass = window.AudioContext || (window as typeof window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
+  if (!AudioContextClass) throw new Error('Audio conversion is not supported in this browser.')
+  const context = new AudioContextClass()
+  try {
+    const decoded = await context.decodeAudioData(await blob.arrayBuffer())
+    const channels = Math.min(2, decoded.numberOfChannels)
+    const frames = decoded.length
+    const bytesPerSample = 2
+    const dataSize = frames * channels * bytesPerSample
+    const buffer = new ArrayBuffer(44 + dataSize)
+    const view = new DataView(buffer)
+    const writeText = (offset: number, value: string) => { for (let i = 0; i < value.length; i++) view.setUint8(offset + i, value.charCodeAt(i)) }
+    writeText(0, 'RIFF'); view.setUint32(4, 36 + dataSize, true); writeText(8, 'WAVE')
+    writeText(12, 'fmt '); view.setUint32(16, 16, true); view.setUint16(20, 1, true)
+    view.setUint16(22, channels, true); view.setUint32(24, decoded.sampleRate, true)
+    view.setUint32(28, decoded.sampleRate * channels * bytesPerSample, true)
+    view.setUint16(32, channels * bytesPerSample, true); view.setUint16(34, 16, true)
+    writeText(36, 'data'); view.setUint32(40, dataSize, true)
+    const channelData = Array.from({ length: channels }, (_, channel) => decoded.getChannelData(channel))
+    let offset = 44
+    for (let frame = 0; frame < frames; frame++) {
+      for (let channel = 0; channel < channels; channel++) {
+        const sample = Math.max(-1, Math.min(1, channelData[channel][frame]))
+        view.setInt16(offset, sample < 0 ? sample * 0x8000 : sample * 0x7fff, true)
+        offset += 2
+      }
+    }
+    return new File([buffer], `voc-melody-${Date.now()}.wav`, { type: 'audio/wav' })
+  } finally {
+    await context.close()
+  }
+}
+
 export default function App() {
   const [showLanding, setShowLanding] = useState(true)
   const [showPremiumAd, setShowPremiumAd] = useState(false)
@@ -125,17 +159,24 @@ export default function App() {
       recorder.onerror = () => setNotice('Recording failed. Please try again.')
       recorder.onstop = () => {
         const blob = new Blob(recordingChunksRef.current, { type: recorder.mimeType || 'audio/webm' })
-        const recordedFile = new File([blob], 'voc-melody-' + Date.now() + '.webm', { type: blob.type })
-        if (recordedFile.size > 20 * 1024 * 1024) {
-          setNotice('Recording exceeds the 20 MB limit. Please make a shorter recording.')
-        } else {
-          setFile(recordedFile)
-          setActiveProjectId(''); setAudioInputId(''); setTranscription(null); setArrangement(null)
-          setNotice('Melody recorded. Preview it, then save your project.')
-        }
-        mediaStreamRef.current?.getTracks().forEach(track => track.stop())
-        mediaStreamRef.current = null
-        setRecording(false)
+        void (async () => {
+          try {
+            const recordedFile = await convertAudioBlobToWav(blob)
+            if (recordedFile.size > 20 * 1024 * 1024) {
+              setNotice('Recording exceeds the 20 MB limit. Please make a shorter recording.')
+            } else {
+              setFile(recordedFile)
+              setActiveProjectId(''); setAudioInputId(''); setTranscription(null); setArrangement(null)
+              setNotice('Melody recorded and converted to WAV. Preview it, then save your project.')
+            }
+          } catch (error) {
+            setNotice(error instanceof Error ? error.message : 'Could not convert your recording to WAV.')
+          } finally {
+            mediaStreamRef.current?.getTracks().forEach(track => track.stop())
+            mediaStreamRef.current = null
+            setRecording(false)
+          }
+        })()
       }
       mediaRecorderRef.current = recorder
       recorder.start()
