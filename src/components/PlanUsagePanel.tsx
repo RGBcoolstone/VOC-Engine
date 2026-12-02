@@ -105,14 +105,14 @@ export default function PlanUsagePanel({ userId, refreshKey, onUpgradeInfo, onSi
       <div className="plan-pro-card">
         <div className="pro-card-top"><span className="pro-icon"><Crown size={17} /></span><span className="plan-badge pro">PRO</span></div>
         <h3>More room for your sound.</h3>
-        <p>Pro is being prepared. Its current planned allowance is up to 50 generation jobs per day.</p>
+        <p>Premium is ₦1,800 per month, with up to 50 successful generation jobs per day.</p>
         <ul>
           <li><Check size={13} /> Higher daily generation allowance</li>
-          <li><Check size={13} /> Your melody-first workflow</li>
-          <li><Sparkles size={13} /> More Pro benefits to be announced</li>
+          <li><Check size={13} /> Melody-first workflow and project library</li>
+          <li><Sparkles size={13} /> Early access to upcoming creator tools</li>
         </ul>
-        <button className="pro-interest-button" onClick={onUpgradeInfo}>Pro access coming soon <ArrowUpRight size={14} /></button>
-        <small>No payment setup. Pro access is not currently for sale.</small>
+        <button className="pro-interest-button" onClick={onUpgradeInfo}>Explore Premium <ArrowUpRight size={14} /></button>
+        <small>Checkout is being prepared. No payment is taken yet.</small>
       </div>
     </section>
   )
