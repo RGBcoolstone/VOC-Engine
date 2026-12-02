@@ -10,8 +10,8 @@ type MixTrack = { volume: number; muted: boolean; instrument: string }
 type MixSettings = Record<Role, MixTrack>
 type StoredMixSettings = Partial<MixSettings> & { solo?: Role | null }
 const DEFAULT_MIX: MixSettings = {
- lead: { volume: 94, muted: false, instrument: 'music_box' },
- chords: { volume: 66, muted: false, instrument: 'pad_2_warm' },
+ lead: { volume: 92, muted: false, instrument: 'acoustic_grand_piano' },
+ chords: { volume: 58, muted: false, instrument: 'electric_piano_1' },
  bass: { volume: 88, muted: false, instrument: 'synth_bass_1' },
  drums: { volume: 90, muted: false, instrument: 'TR-808' },
 }
