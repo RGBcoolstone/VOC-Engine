@@ -11,14 +11,35 @@ type Props = {
   onSignIn: () => void
 }
 
-export default function PlanUsagePanel({ userId, refreshKey, onUpgradeInfo, onSignIn }: Props) {
+export default function PlanUsagePanel({ userId, refreshKey, onSignIn }: Props) {
   const [plan, setPlan] = useState<Plan>('free')
   const [used, setUsed] = useState(0)
   const [limit, setLimit] = useState(5)
   const [resetAt, setResetAt] = useState('')
   const [loading, setLoading] = useState(false)
   const [loadError, setLoadError] = useState('')
+  const [billingBusy, setBillingBusy] = useState(false)
+  const [billingNotice, setBillingNotice] = useState('')
+  const [localRefresh, setLocalRefresh] = useState(0)
 
+  useEffect(() => {
+    if (!supabase || !userId) return
+    const params = new URLSearchParams(window.location.search)
+    const reference = params.get('reference')
+    if (!reference || params.get('payment') !== 'callback') return
+    let active = true
+    setBillingBusy(true)
+    void supabase.functions.invoke('paystack-verify', { body: { reference } }).then(({ data, error }) => {
+      if (!active) return
+      if (error || data?.verified !== true) setBillingNotice(data?.error || 'Payment has not been confirmed yet. You can retry verification.')
+      else { setBillingNotice('Payment verified. VOC-Engine Pro is now active for 30 days.'); setLocalRefresh(v => v + 1) }
+      const cleanUrl = new URL(window.location.href)
+      cleanUrl.searchParams.delete('payment'); cleanUrl.searchParams.delete('reference')
+      window.history.replaceState({}, '', cleanUrl.pathname + cleanUrl.search + cleanUrl.hash)
+    }).catch(() => { if (active) setBillingNotice('Could not verify payment right now. Please try again.') })
+      .finally(() => { if (active) setBillingBusy(false) })
+    return () => { active = false }
+  }, [userId])
   useEffect(() => {
     let active = true
 
@@ -40,7 +61,7 @@ export default function PlanUsagePanel({ userId, refreshKey, onUpgradeInfo, onSi
 
       try {
         const [{ data: profile, error: profileError }, { count, error: usageError }] = await Promise.all([
-          supabase.from('profiles').select('plan').eq('id', userId).maybeSingle(),
+          supabase.from('profiles').select('plan, pro_expires_at').eq('id', userId).maybeSingle(),
           supabase.from('generations').select('id', { count: 'exact', head: true })
             .eq('user_id', userId)
             .gte('created_at', start.toISOString())
@@ -49,7 +70,8 @@ export default function PlanUsagePanel({ userId, refreshKey, onUpgradeInfo, onSi
         ])
         if (profileError) throw profileError
         if (usageError) throw usageError
-        const currentPlan: Plan = profile?.plan === 'pro' ? 'pro' : 'free'
+        const entitlementActive = profile?.plan === 'pro' && (!profile.pro_expires_at || new Date(profile.pro_expires_at).getTime() > Date.now())
+        const currentPlan: Plan = entitlementActive ? 'pro' : 'free'
         if (!active) return
         setPlan(currentPlan)
         setLimit(currentPlan === 'pro' ? 50 : 5)
@@ -64,8 +86,21 @@ export default function PlanUsagePanel({ userId, refreshKey, onUpgradeInfo, onSi
 
     void loadUsage()
     return () => { active = false }
-  }, [userId, refreshKey])
+  }, [userId, refreshKey, localRefresh])
 
+  async function startCheckout() {
+    if (!supabase) return setBillingNotice('Billing is not configured.')
+    if (!userId) return onSignIn()
+    setBillingBusy(true); setBillingNotice('')
+    try {
+      const { data, error } = await supabase.functions.invoke('paystack-initialize', { body: {} })
+      if (error || typeof data?.authorization_url !== 'string' || !data.authorization_url.startsWith('https://checkout.paystack.com/')) throw new Error(data?.error || 'Could not start secure checkout.')
+      window.location.assign(data.authorization_url)
+    } catch (error) {
+      setBillingNotice(error instanceof Error ? error.message : 'Could not start checkout.')
+      setBillingBusy(false)
+    }
+  }
   const remaining = Math.max(limit - used, 0)
   const percentage = Math.min((used / limit) * 100, 100)
   const resetLabel = resetAt
@@ -104,15 +139,16 @@ export default function PlanUsagePanel({ userId, refreshKey, onUpgradeInfo, onSi
 
       <div className="plan-pro-card">
         <div className="pro-card-top"><span className="pro-icon"><Crown size={17} /></span><span className="plan-badge pro">PRO</span></div>
-        <h3>More room for your sound.</h3>
-        <p>Pro is being prepared. Its current planned allowance is up to 50 generation jobs per day.</p>
+        <h3>{plan === 'pro' ? 'Your sound, with more room.' : 'More room for your sound.'}</h3>
+        <p>₦3,000 for 30 days. Up to 50 generation jobs per day.</p>
         <ul>
           <li><Check size={13} /> Higher daily generation allowance</li>
           <li><Check size={13} /> Your melody-first workflow</li>
           <li><Sparkles size={13} /> More Pro benefits to be announced</li>
         </ul>
-        <button className="pro-interest-button" onClick={onUpgradeInfo}>Pro access coming soon <ArrowUpRight size={14} /></button>
-        <small>No payment setup. Pro access is not currently for sale.</small>
+        {billingNotice && <p className="plan-error" role="status">{billingNotice}</p>}
+        {plan === 'pro' ? <button className="pro-interest-button" disabled>Pro is active <Check size={14} /></button> : <button className="pro-interest-button" onClick={startCheckout} disabled={billingBusy}>{billingBusy ? 'Please wait…' : 'Upgrade to Pro'} <ArrowUpRight size={14} /></button>}
+        <small>Manual renewal · Test checkout only. No live payments.</small>
       </div>
     </section>
   )
