@@ -429,3 +429,41 @@ button:disabled{opacity:.6;cursor:wait}.account-pill{display:flex;align-items:ce
 .project-delete:hover:not(:disabled){background:rgba(255,75,105,.15);border-color:rgba(255,95,125,.55)}
 .project-delete:disabled{opacity:.55;cursor:wait}
 @media(max-width:480px){.project-row{gap:5px}.project-delete{padding:8px}.project-delete span{display:none}.project-open .project-open-label{font-size:8px}}
+
+
+/* Premium launch, plan comparison and creator stats */
+.plan-showcase{padding:72px 0 68px;border-top:1px solid #ffffff12}
+.plan-showcase>h2{font-size:clamp(29px,4vw,43px);letter-spacing:-1.8px;margin:16px 0 9px}
+.plan-showcase>h2 em{font-style:normal;background:linear-gradient(95deg,#ff5476,#c16cff 53%,#4c9bff);background-clip:text;color:transparent}
+.plan-showcase-intro{font-size:12px;color:#9699a7;line-height:1.7}
+.plan-carousel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px;margin-top:26px}
+.plan-showcase-card{min-width:0;padding:24px;border:1px solid #302d3b;border-radius:14px;background:linear-gradient(145deg,#171923,#101117);transition:transform .25s ease,border-color .25s ease,box-shadow .25s ease}
+.plan-showcase-card:hover{transform:translateY(-4px);border-color:#76517e;box-shadow:0 18px 45px #0005}
+.plan-showcase-card.premium{background:radial-gradient(ellipse at 8% 0%,#a3447c28,transparent 60%),linear-gradient(145deg,#211a2b,#101117);border-color:#80517e}
+.plan-showcase-label{font-size:9px;letter-spacing:1.5px;font-weight:900;color:#aeb0bd}
+.plan-showcase-card.premium .plan-showcase-label{color:#f3a1c4}
+.plan-showcase-card h3{font-size:19px;margin:15px 0 9px}
+.plan-showcase-card>strong{font-size:28px;letter-spacing:-1px}
+.plan-showcase-card>strong small{font-size:10px;color:#9395a4;font-weight:500;letter-spacing:0}
+.plan-showcase-card ul{display:grid;gap:12px;padding-left:17px;margin:20px 0 22px;color:#b5b6c2;font-size:10px;line-height:1.5}
+.plan-showcase-card button{width:100%;min-height:40px;border:1px solid #494052;border-radius:8px;background:#211b2b;color:#f2eaf5;font-size:10px;font-weight:800}
+.plan-showcase-card.premium button{border:0;background:linear-gradient(100deg,#f04472,#a64edc 65%,#477ef0);color:white}
+.member-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:27px}
+.member-stats>div{padding:18px;border:1px solid #292b36;border-radius:11px;background:#11131a;display:grid;gap:7px}
+.member-stats strong{font-size:27px;font-variant-numeric:tabular-nums}
+.member-stats span{font-size:8px;letter-spacing:1.2px;color:#898c9a;font-weight:800}
+.stats-footnote{font-size:8px;color:#737786;line-height:1.5}
+.premium-ad-backdrop{position:fixed;inset:0;z-index:120;background:#05060bdc;backdrop-filter:blur(10px);display:grid;place-items:center;padding:18px;animation:premium-fade .25s ease both}
+.premium-ad{position:relative;width:min(100%,430px);padding:30px;border:1px solid #59415f;border-radius:18px;background:radial-gradient(ellipse at 10% 0%,#a3447c32,transparent 58%),linear-gradient(145deg,#211a2b,#101117);box-shadow:0 28px 100px #000b;animation:premium-rise .35s cubic-bezier(.2,.75,.25,1) both}
+.premium-ad-close{position:absolute;right:15px;top:15px;border:0;background:transparent;color:#aaaaba;padding:6px}
+.premium-ad-kicker{display:flex;align-items:center;gap:8px;color:#f1a0c4;font-size:9px;font-weight:900;letter-spacing:1.4px}
+.premium-ad h2{font-size:clamp(25px,6vw,34px);line-height:1.1;letter-spacing:-1.2px;margin:20px 0 11px}
+.premium-ad p{font-size:11px;line-height:1.7;color:#a9aab7}
+.premium-ad-price{font-size:30px;font-weight:900;margin:19px 0}
+.premium-ad-price small{font-size:10px;color:#999baa;font-weight:500}
+.premium-ad>.landing-primary{width:100%;justify-content:center}
+.premium-ad>small{display:block;margin-top:13px;color:#858897;font-size:8px;line-height:1.5;text-align:center}
+@keyframes premium-fade{from{opacity:0}to{opacity:1}}
+@keyframes premium-rise{from{opacity:0;transform:translateY(16px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(max-width:680px){.plan-showcase{padding:48px 0}.plan-carousel{grid-template-columns:1fr}.plan-showcase-card{padding:20px}.member-stats{gap:8px}.member-stats>div{padding:14px}.member-stats strong{font-size:23px}.premium-ad{padding:25px 21px}}
+@media(prefers-reduced-motion:reduce){.plan-showcase-card,.premium-ad-backdrop,.premium-ad{animation:none!important;transition:none!important}}

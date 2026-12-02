@@ -16,6 +16,8 @@ type SavedTranscription = TranscriptionResult & { id: string; status: string; re
 
 export default function App() {
   const [showLanding, setShowLanding] = useState(true)
+  const [showPremiumAd, setShowPremiumAd] = useState(false)
+  const [memberStats, setMemberStats] = useState<{ total_users: number; premium_users: number } | null>(null)
   const [landingLeaving, setLandingLeaving] = useState(false)
   const [genre, setGenre] = useState('Trap')
   const [mood, setMood] = useState('Dark')
@@ -51,6 +53,21 @@ export default function App() {
   const [libraryOpen, setLibraryOpen] = useState(false)
   const [projects, setProjects] = useState<SavedProject[]>([])
   const fileRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    if (!sessionStorage.getItem('voc-premium-promo-seen')) {
+      const timer = window.setTimeout(() => { setShowPremiumAd(true); sessionStorage.setItem('voc-premium-promo-seen', '1') }, 28000)
+      return () => window.clearTimeout(timer)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!supabase) return
+    supabase.rpc('get_public_member_stats').maybeSingle().then(({ data }) => {
+      if (data) setMemberStats(data as { total_users: number; premium_users: number })
+    })
+  }, [])
 
   useEffect(() => {
     if (!showLanding) return
@@ -354,7 +371,18 @@ export default function App() {
         <div className="landing-steps"><article><b>01</b><div className="landing-step-icon"><Upload size={20}/></div><h3>Bring your melody</h3><p>Upload an audio idea or record a melody directly in the studio.</p></article><article><b>02</b><div className="landing-step-icon"><SlidersHorizontal size={20}/></div><h3>Shape your sound</h3><p>Choose a genre, mood and creative direction for your instrumental.</p></article><article><b>03</b><div className="landing-step-icon"><Disc3 size={20}/></div><h3>Build your library</h3><p>Save your ideas and keep your music projects organised in one place.</p></article></div>
       </section>
       <section className="landing-feature-band" id="features"><div><span>MADE FOR YOUR PROCESS</span><h2>Your idea leads.<br/>Your style follows.</h2></div><p>From trap and Afrobeats to R&B, drill and beyond, VOC-Engine turns melody ideas into structured instrumental arrangements you can preview, shape and export.</p><button onClick={enterStudio}>Enter the studio</button></section>
+      <section className="plan-showcase" id="plans">
+        <div className="landing-section-label">CHOOSE YOUR CREATIVE SPACE</div><h2>Free to start. <em>More with Premium.</em></h2>
+        <p className="plan-showcase-intro">Start creating at no cost, then upgrade when your workflow needs more room.</p>
+        <div className="plan-carousel" aria-label="Free and Premium plan comparison">
+          <article className="plan-showcase-card"><span className="plan-showcase-label">FREE</span><h3>Find your sound.</h3><strong>₦0 <small>/ forever</small></strong><ul><li>5 successful generations per day</li><li>Melody-first beat workflow</li><li>Project library</li><li>Core arrangement and export tools</li></ul><button onClick={enterStudio}>Start for free</button></article>
+          <article className="plan-showcase-card premium"><span className="plan-showcase-label">PREMIUM</span><h3>Make more. Go further.</h3><strong>₦1,800 <small>/ month</small></strong><ul><li>50 successful generations per day</li><li>Priority access to new creator tools</li><li>Expanded project and workflow features as released</li><li>Support for the future VOC creator ecosystem</li></ul><button onClick={()=>{setShowPremiumAd(true)}}>Explore Premium</button></article>
+        </div>
+        <div className="member-stats"><div><strong>{memberStats ? memberStats.total_users.toLocaleString() : '—'}</strong><span>REGISTERED CREATORS</span></div><div><strong>{memberStats ? memberStats.premium_users.toLocaleString() : '—'}</strong><span>PREMIUM MEMBERS</span></div></div>
+        <p className="stats-footnote">Live totals from registered VOC-Engine accounts. Counts appear when the public stats service is deployed.</p>
+      </section>
       <footer className="landing-footer"><span>VOC-ENGINE <i>●</i> YOUR SOUND, OUR GOAL.</span><span>AN INNOVATION BY COOLSTONE INNOVATES</span></footer>
+      {showPremiumAd && <div className="premium-ad-backdrop" role="dialog" aria-modal="true" aria-labelledby="premium-ad-title" onClick={()=>setShowPremiumAd(false)}><div className="premium-ad" onClick={event=>event.stopPropagation()}><button className="premium-ad-close" aria-label="Close Premium offer" onClick={()=>setShowPremiumAd(false)}><X size={18}/></button><div className="premium-ad-kicker"><Sparkles size={14}/> VOC-ENGINE PREMIUM</div><h2 id="premium-ad-title">Your ideas deserve more room.</h2><p>Get up to 50 successful generations every day for ₦1,800 per month. More creator tools are on the way.</p><div className="premium-ad-price">₦1,800 <small>/ month</small></div><button className="landing-primary" onClick={()=>{setShowPremiumAd(false);enterStudio()}}>Explore plans</button><small>Premium checkout is being prepared. No payment will be taken yet.</small></div></div>}
     </main>
   </div> : <div className="app-shell">
     <aside className="sidebar">
@@ -373,7 +401,7 @@ export default function App() {
     <main className="main">
       <header className="topbar"><div className="breadcrumb">Workspace <span>/</span> <b>{libraryOpen ? 'My Library' : 'Create'}</b></div><div className="top-actions"><span className="status"><i/> STUDIO PREVIEW</span>{user ? <button className="account-pill" onClick={signOut}>{user.email} · Sign out</button> : <button className="account-pill" onClick={()=>{setAuthMode('signin');setAuthOpen(true)}}>Sign in <LogIn size={14}/></button>}<button className="icon-btn" aria-label="Help"><CircleHelp size={18}/></button></div></header>
       <section className="content">
-        <PlanUsagePanel userId={user?.id ?? null} refreshKey={usageRefreshKey} onUpgradeInfo={() => setNotice('Pro access is not available yet. No payments are being collected. The current planned Pro allowance is 50 generation jobs per day.') } onSignIn={() => { setAuthMode('signin'); setAuthOpen(true) }} />
+        <PlanUsagePanel userId={user?.id ?? null} refreshKey={usageRefreshKey} onUpgradeInfo={() => setNotice('Premium is ₦1,800 per month and includes up to 50 successful generations per day. Checkout is not live yet; no payment will be taken.') } onSignIn={() => { setAuthMode('signin'); setAuthOpen(true) }} />
         {libraryOpen && <section className="library-panel"><div className="library-heading"><div><div className="eyebrow">YOUR WORKSPACE</div><h2>My Library</h2><p>Open a project to continue editing it</p></div><button className="close-library" onClick={()=>setLibraryOpen(false)}><X size={17}/></button></div>{!user ? <p className="empty-library">Sign in to view your saved projects.</p> : projects.length === 0 ? <p className="empty-library">No projects yet. Save your first melody from the studio.</p> : <div className="project-list">{projects.map(project=><div className="project-row" key={project.id}><button className="project-open" onClick={async()=>{if(!supabase||!user)return;setProjectLoading(true);try{setActiveProjectId(project.id);setTitle(project.title);setGenre(project.genre||'Trap');setMood(project.mood||'Dark');setDirection(project.prompt||'');setFile(null);setTranscription(null);setArrangement(null);setAudioInputId('');const {data:input}=await supabase.from('audio_inputs').select('id').eq('project_id',project.id).eq('user_id',user.id).order('created_at',{ascending:false}).limit(1).maybeSingle();if(input)setAudioInputId(input.id);const {data:score}=await supabase.from('melody_transcriptions').select('id,status,note_events,audio_duration_seconds,sample_rate,reviewed_at').eq('project_id',project.id).eq('user_id',user.id).order('created_at',{ascending:false}).limit(1).maybeSingle();if(score)setTranscription({id:score.id,status:score.status,notes:score.note_events as TranscriptionResult['notes'],durationSeconds:Number(score.audio_duration_seconds||0),sampleRate:score.sample_rate,reviewed_at:score.reviewed_at} as SavedTranscription);const {data:mix}=await supabase.from('instrumental_arrangements').select('id,engine_version,tempo_bpm,key_signature,duration_seconds,chord_progression,tracks').eq('project_id',project.id).eq('user_id',user.id).order('created_at',{ascending:false}).limit(1).maybeSingle();if(mix)setArrangement({id:mix.id,data:{engineVersion:mix.engine_version,tempoBpm:mix.tempo_bpm,keySignature:mix.key_signature,durationSeconds:Number(mix.duration_seconds),chords:mix.chord_progression as Arrangement['chords'],sections:[],tracks:mix.tracks as Arrangement['tracks']}});setLibraryOpen(false);setNotice('Project opened. Update its settings or continue building the instrumental.')}catch(error){setNotice(error instanceof Error?error.message:'Could not open this project.')}finally{setProjectLoading(false)}}}><div className="project-icon"><Disc3 size={18}/></div><div><b>{project.title}</b><small>{project.genre||'No genre'} · {project.mood||'No mood'} · {new Date(project.created_at).toLocaleDateString()}</small></div><span className="project-open-label">{projectLoading?'Opening…':'Open & edit'}</span></button><button className="project-delete" title={`Delete ${project.title}`} aria-label={`Delete ${project.title}`} disabled={deletingProjectId===project.id} onClick={async()=>{if(!supabase||!user)return;if(!window.confirm(`Delete "${project.title}" and all its saved audio and arrangements? This cannot be undone.`))return;setDeletingProjectId(project.id);try{const [{data:inputs,error:inputError},{data:tracks,error:trackError}]=await Promise.all([supabase.from('audio_inputs').select('storage_path').eq('project_id',project.id).eq('user_id',user.id),supabase.from('generated_tracks').select('storage_path').eq('project_id',project.id).eq('user_id',user.id)]);if(inputError)throw inputError;if(trackError)throw trackError;const paths=[...(inputs||[]),...(tracks||[])].map(item=>item.storage_path).filter(Boolean);if(paths.length){const {error:storageError}=await supabase.storage.from('voc-audio').remove(paths);if(storageError)throw storageError}const {error}=await supabase.from('projects').delete().eq('id',project.id).eq('user_id',user.id);if(error)throw error;setProjects(current=>current.filter(item=>item.id!==project.id));if(activeProjectId===project.id){setActiveProjectId('');setAudioInputId('');setTranscription(null);setArrangement(null);setFile(null);setTitle('Untitled beat');setDirection('')}setNotice('Project and its saved audio have been deleted.')}catch(error){setNotice(error instanceof Error?error.message:'Could not delete this project.')}finally{setDeletingProjectId('')}}}><Trash2 size={16}/><span>{deletingProjectId===project.id?'Deleting…':'Delete'}</span></button></div>)}</div>}</section>}
         <div className="intro"><div><div className="eyebrow"><span/> THE MELODY-INSPIRED STUDIO</div><h1>Your melody.<br/><em>Your sound.</em> Your beat.</h1><p>Start with a tune in your head. Build the instrumental around it.</p></div><div className="intro-art"><div className="orb orb-a"/><div className="orb orb-b"/><div className="art-core"><AudioLines size={42}/></div><div className="art-ring ring-one"/><div className="art-ring ring-two"/></div></div>
         <div className="studio-grid">
