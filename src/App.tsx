@@ -120,7 +120,6 @@ export default function App() {
   const [activeMusicProvider, setActiveMusicProvider] = useState<'ace'|'mureka'>('ace')
   const [aceTrack, setAceTrack] = useState<{ audioUrl: string; title: string; durationSeconds: number } | null>(null)
   const [usageRefreshKey, setUsageRefreshKey] = useState(0)
-  const [libraryOpen, setLibraryOpen] = useState(false)
   const [projects, setProjects] = useState<SavedProject[]>([])
   const fileRef = useRef<HTMLInputElement>(null)
 
