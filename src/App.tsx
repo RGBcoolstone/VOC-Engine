@@ -16,7 +16,7 @@ type SavedTranscription = TranscriptionResult & { id: string; status: string; re
 type MusicCollection = 'rap'|'trap'|'drill'|'guitar'
 const musicCollections: Record<MusicCollection,{label:string;description:string;playlist:string}> = {
  rap:{label:'RapCaviar',description:'Current rap and hip-hop picks, updated by Spotify.',playlist:'37i9dQZF1DX0XUsuxWHRQd'},
- trap:{label:'Trap Rap',description:'Trap, melodic rap and heavy rotation.',playlist:'4oCydJwXEAs7bjLupTqmHE'},
+ trap:{label:'Trap & Hip-Hop',description:'A rotating mix of trap, rap, hip-hop and global urban sounds.',playlist:'1bH78PRex0RvJP8eDiUe44'},
  drill:{label:'Drill 2026',description:'UK, NY and international drill selections.',playlist:'4dnvlyW7GxVO8FFEoWILwf'},
  guitar:{label:'Acoustic Guitar',description:'Real fingerstyle and acoustic guitar performances.',playlist:'0NJ6YL317foECWaHFcMqLq'},
 }
