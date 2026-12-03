@@ -98,7 +98,7 @@ export default function App() {
   const [password, setPassword] = useState('')
   const [displayName, setDisplayName] = useState('')
   const passwordRules = [
-    { label: 'At least 10 characters', passed: password.length >= 10 },
+    { label: 'At least 8 characters', passed: password.length >= 8 },
     { label: 'One uppercase letter', passed: /[A-Z]/.test(password) },
     { label: 'One lowercase letter', passed: /[a-z]/.test(password) },
     { label: 'One number', passed: /[0-9]/.test(password) },
