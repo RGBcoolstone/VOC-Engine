@@ -91,6 +91,8 @@ export default function App() {
   const [chatBusy, setChatBusy] = useState(false)
   const [authOpen, setAuthOpen] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
+  const [tutorialOpen, setTutorialOpen] = useState(false)
+  const [tutorialStep, setTutorialStep] = useState(0)
   const [authMode, setAuthMode] = useState<'signin' | 'signup'>('signup')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
