@@ -1113,3 +1113,18 @@ textarea{resize:vertical}
 @keyframes voc-wave-ripple{0%{transform:translate(-50%,-50%) scale(.25);opacity:.82}100%{transform:translate(-50%,-50%) scale(2.8);opacity:0}}
 @keyframes voc-wave-ring{0%{transform:scale(.45);opacity:.65}100%{transform:scale(1.65);opacity:0}}
 @media(prefers-reduced-motion:reduce){.voc-click-ripple,.voc-click-ripple::before,.voc-click-ripple::after{display:none!important;animation:none!important}}
+
+
+/* Selectable synthesized underwater ambience controls */
+.ambience-dock{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));z-index:700;display:flex;align-items:center;gap:7px;padding:6px;border:1px solid #537d9680;border-radius:999px;background:rgba(8,18,31,.88);backdrop-filter:blur(16px);box-shadow:0 8px 32px #0005;color:#eaf7ff}
+.ambience-dock select,.ambience-dock button{min-height:38px;border:1px solid #41647a;background:#102b40;color:#eaf7ff;border-radius:999px;padding:0 11px;font-size:11px}
+.ambience-dock button{display:flex;align-items:center;gap:6px;cursor:pointer;background:linear-gradient(110deg,#176a83,#6351a4);border-color:transparent;font-weight:700}
+.ambience-dock select{max-width:150px}
+.ambience-note{font-size:11px;color:#93a9bb;line-height:1.5;margin-top:8px}
+.theme-ocean{--accent:#55c8d9;--accent-strong:#229bb8;--glow:rgba(42,174,205,.18)}
+.theme-ocean .main{background:radial-gradient(ellipse at 80% 0%,rgba(19,112,151,.18),transparent 42%),#071522}
+.theme-ocean .panel,.theme-ocean .account-page{border-color:#24506a}
+.theme-ocean .nav-item.active{background:linear-gradient(100deg,#164b62,#20345c);color:#b9f4ff}
+.theme-ocean .generate-btn{background:linear-gradient(110deg,#168da8,#6257b6)}
+@media(max-width:760px){.ambience-dock{right:10px;bottom:calc(72px + var(--safe-bottom));max-width:calc(100vw - 20px)}.ambience-dock select{max-width:min(42vw,150px);font-size:10px;padding-inline:8px}.ambience-dock button{padding-inline:10px}}
+@media(prefers-reduced-motion:reduce){.ambience-dock,.ambience-dock *{transition:none!important}}
