@@ -596,3 +596,29 @@ button:disabled{opacity:.6;cursor:wait}.account-pill{display:flex;align-items:ce
 @keyframes sonar-drift{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
 .app-shell:has(.plan-badge.sonar) .intro-art .art-ring{animation:sonar-drift 9s ease-in-out infinite}
 @media(max-width:680px){.account-hub{padding:17px 14px 30px}.account-hub-top{margin-bottom:38px}.account-hub-footer{gap:12px;align-items:flex-start;flex-direction:column}.profile-hero{flex-wrap:wrap}.sound-profile-badge{margin-left:0}.plan-upgrade-actions{flex-direction:column}}
+
+
+/* Echo and Sonar plan identity and paid VOC chat */
+.plan-badge.echo{color:#f0a1c8;background:#48243c}.plan-badge.sonar{color:#a9ceff;background:#1d3150}
+.plan-showcase-card.echo-plan{border-color:#80517e;background:radial-gradient(ellipse at 10% 0%,#a3447c28,transparent 58%),linear-gradient(145deg,#211a2b,#101117)}
+.plan-showcase-card.sonar-plan{border-color:#466ba3;background:radial-gradient(ellipse at 10% 0%,#477ef02c,transparent 58%),linear-gradient(145deg,#172033,#101117)}
+.plan-upgrade-actions{display:flex;gap:8px}.plan-upgrade-actions button{flex:1;justify-content:center}.sonar-button{background:linear-gradient(110deg,#3476d9,#7454d8)!important}
+.voc-chat-shell{overflow:hidden;border:1px solid #302d3b;border-radius:14px;background:#0e1017}
+.voc-chat-shell .chat-lock{padding:20px 18px 14px;text-align:center}
+.voc-chat-shell .chat-lock h2{margin:8px 0 5px;font-size:17px}
+.voc-chat-shell .chat-lock p{font-size:10px;color:#989aa8}
+.voc-chat-messages{min-height:290px;max-height:52vh;overflow:auto;display:flex;flex-direction:column;gap:10px;padding:18px;border-top:1px solid #ffffff12}
+.chat-empty{margin:auto;max-width:320px;text-align:center;color:#898c9a;font-size:11px;line-height:1.7}
+.voc-chat-message{max-width:85%;padding:11px 13px;border:1px solid #343541;border-radius:12px;background:#1a1b26;color:#e1e1e8;font-size:11px;line-height:1.65;white-space:pre-wrap}
+.voc-chat-message.user{align-self:flex-end;background:linear-gradient(120deg,#51263e,#302343);border-color:#694363}
+.voc-chat-message.assistant{align-self:flex-start}
+.voc-chat-compose{display:flex;gap:9px;padding:12px;border-top:1px solid #ffffff12}
+.voc-chat-compose input{flex:1;min-width:0;border:1px solid #343541;border-radius:8px;background:#0a0c12;color:#f1f1f6;padding:11px;font-size:11px;outline:none}
+.voc-chat-compose button{width:42px;border:0;border-radius:8px;background:linear-gradient(110deg,#f04472,#a64edc 65%,#477ef0);color:#fff}
+.voc-chat-compose button:disabled{opacity:.5}
+.sound-avatar{position:relative;box-shadow:0 0 0 1px #b76bdc,0 0 18px #a64edc55}
+.sound-avatar svg{position:absolute;right:-4px;bottom:-4px;padding:2px;border-radius:50%;background:#a64edc;color:#fff}
+.account-page{max-width:850px;margin:0 auto}
+.legal-page h2{margin-top:23px;font-size:14px;color:#f1dbea}.legal-page p{font-size:11px;line-height:1.75;color:#aeb0bd}
+.legal-links{display:flex;gap:15px;margin:18px 0}.legal-links button{border:0;background:none;color:#e59ac0;font-size:10px}
+@media(max-width:680px){.plan-upgrade-actions{flex-direction:column}.voc-chat-message{max-width:94%}}
