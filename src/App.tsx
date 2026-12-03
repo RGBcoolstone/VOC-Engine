@@ -6,7 +6,6 @@ import type { TranscriptionResult } from './lib/transcription'
 import ArrangementStudio from './components/ArrangementStudio'
 import AudioTrimmer from './components/AudioTrimmer'
 import PlanUsagePanel from './components/PlanUsagePanel'
-import AccountHub from './components/AccountHub'
 import InstallBanner from './components/InstallBanner'
 import type { Arrangement } from './lib/arrangement'
 
@@ -70,8 +69,6 @@ export default function App() {
   const recordingChunksRef = useRef<Blob[]>([])
   const [notice, setNotice] = useState('')
   const [user, setUser] = useState<User | null>(null)
-  const [accountPage, setAccountPage] = useState<'profile'|'settings'|'chat'|'terms'|'privacy'|null>(null)
-  const [userPlan, setUserPlan] = useState<'free'|'echo'|'sonar'>('free')
   const [activePage, setActivePage] = useState<'studio'|'profile'|'settings'|'chat'|'terms'|'privacy'>('studio')
   const [accountPlan, setAccountPlan] = useState<'free'|'echo'|'sonar'>('free')
   const [profileName, setProfileName] = useState('')
@@ -243,13 +240,6 @@ export default function App() {
     if (!next.type.startsWith('audio/')) return setNotice('Please choose an audio file.')
     if (next.size > 20 * 1024 * 1024) return setNotice('The sample must be smaller than 20 MB.')
     setFile(next); setActiveProjectId(''); setAudioInputId(''); setTranscription(null); setArrangement(null); setNotice('Save this melody as a project before transcribing it.')
-  }
-
-  async function signInWithGoogle() {
-    if (!supabase) return setNotice('Supabase is not configured in this deployment.')
-    setAuthBusy(true)
-    const { error } = await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: window.location.origin } })
-    if (error) { setNotice(error.message); setAuthBusy(false) }
   }
 
   async function signInWithGoogle() {
@@ -449,7 +439,7 @@ export default function App() {
     setNotice(error ? error.message : 'You have signed out.')
   }
 
-  return accountPage && user ? <AccountHub page={accountPage} user={user} onBack={() => setAccountPage(null)} onSignOut={signOut} onUpgrade={() => { setAccountPage(null); setShowPremiumAd(true) }} /> : showLanding ? <div className={`landing-page${landingLeaving ? " landing-page-exit" : ""}`}>
+  return showLanding ? <div className={`landing-page${landingLeaving ? " landing-page-exit" : ""}`}>
     <InstallBanner/>
     <header className="landing-nav">
       <a className="brand" href="#" onClick={e=>e.preventDefault()}><span className="brand-mark"><AudioLines size={21}/></span><span>VOC<span className="brand-accent">.</span>ENGINE</span></a>
