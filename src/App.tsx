@@ -449,7 +449,14 @@ export default function App() {
   function enterStudio() {
     if (landingLeaving) return
     setLandingLeaving(true)
-    window.setTimeout(() => setShowLanding(false), 420)
+    window.setTimeout(() => { setShowLanding(false); setLandingLeaving(false) }, 420)
+  }
+
+  function returnToLanding() {
+    setShowLanding(true)
+    setLandingLeaving(false)
+    setShowPremiumAd(false)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
   async function sendVocMessage(event: FormEvent) {
@@ -539,7 +546,7 @@ export default function App() {
   </div> : <div className="app-shell">
     <InstallBanner/>
     <aside className="sidebar">
-      <a className="brand" href="#"><span className="brand-mark"><AudioLines size={21}/></span><span>VOC<span className="brand-accent">.</span>ENGINE</span></a>
+      <a className="brand" href="#" onClick={e=>{e.preventDefault();returnToLanding()}} aria-label="Return to VOC-Engine landing page"><span className="brand-mark"><AudioLines size={21}/></span><span>VOC<span className="brand-accent">.</span>ENGINE</span></a>
       <div className="side-label">WORKSPACE</div>
       <a className={`nav-item ${activePage==='studio'?'active':''}`} onClick={()=>setActivePage('studio')}><WandSparkles size={17}/> Create <span className="nav-dot"/></a>
       <a className={`nav-item ${libraryOpen ? 'active' : ''}`} onClick={() => {setActivePage('studio');setLibraryOpen(!libraryOpen)}}><Library size={17}/> My Library <span className="library-count">{projects.length || ''}</span></a>
@@ -555,7 +562,7 @@ export default function App() {
       </div>
     </aside>
     <main className="main">
-      <header className="topbar"><div className="breadcrumb">Workspace <span>/</span> <b>{libraryOpen ? 'My Library' : 'Create'}</b></div><div className="top-actions"><span className="status"><i/> STUDIO PREVIEW</span>{user ? <button className="account-pill" onClick={signOut}>{user.email} · Sign out</button> : <button className="account-pill" onClick={()=>{setAuthMode('signin');setAuthOpen(true)}}>Sign in <LogIn size={14}/></button>}<button className="icon-btn" aria-label="Help"><CircleHelp size={18}/></button></div></header>
+      <header className="topbar"><div className="breadcrumb">Workspace <span>/</span> <b>{libraryOpen ? 'My Library' : 'Create'}</b></div><div className="top-actions"><button className="account-pill" onClick={returnToLanding}><ArrowUpRight size={14}/> Landing page</button><span className="status"><i/> STUDIO PREVIEW</span>{user ? <button className="account-pill" onClick={signOut}>{user.email} · Sign out</button> : <button className="account-pill" onClick={()=>{setAuthMode('signin');setAuthOpen(true)}}>Sign in <LogIn size={14}/></button>}<button className="icon-btn" aria-label="Help"><CircleHelp size={18}/></button></div></header>
       <section className={`content ${accountPlan!=='free'?'premium-motion':''} studio-theme-${theme}`}>
         {activePage==='studio' && <>
         <PlanUsagePanel userId={user?.id ?? null} refreshKey={usageRefreshKey} isFounder={isFounder} onUpgradeInfo={(tier) => setNotice(`${tier==='sonar'?'VOC-Engine Sonar is ₦3,000/month with 50 daily beats.':'VOC-Engine Echo is ₦1,800/month with 15 daily beats.'} Payment checkout is not connected yet; no payment has been taken.`)} onSignIn={() => { setAuthMode('signin'); setAuthOpen(true) }} />
