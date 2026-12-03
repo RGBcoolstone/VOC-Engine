@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useRef, useState } from 'react'
-import { AudioLines, ArrowUpRight, ChevronDown, CircleHelp, Clock3, Disc3, FileAudio2, Library, LogIn, LogOut, Mic, SlidersHorizontal, Sparkles, Trash2, Upload, WandSparkles, X, UserRound, Settings, Bot, Volume2, ShieldCheck } from 'lucide-react'
+import { AudioLines, ArrowUpRight, ChevronDown, CircleHelp, Clock3, Disc3, FileAudio2, Library, LogIn, LogOut, Mic, SlidersHorizontal, Sparkles, Trash2, Upload, WandSparkles, X, UserRound, Settings, Bot, Volume2, ShieldCheck, Send } from 'lucide-react'
 import type { User } from '@supabase/supabase-js'
 import { supabase } from './lib/supabase'
 import type { TranscriptionResult } from './lib/transcription'
