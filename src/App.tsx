@@ -445,7 +445,11 @@ export default function App() {
       const { data: started, error: startError } = await supabase.functions.invoke('voc-ace-generate', {
         body: { action: 'start_prompt', projectId: activeProjectId, prompt, genre, mood, durationSec: beatLength },
       })
-      if (startError) throw startError
+      if (startError) {
+        let detail = ''
+        try { detail = (await (startError as any).context?.clone?.().json())?.error ?? '' } catch {}
+        throw new Error(detail || startError.message || 'Could not start beat generation.')
+      }
       if (!started?.generationId) throw new Error(started?.error || 'Could not start beat generation.')
       const generationId = String(started.generationId)
       const deadline = Date.now() + 15 * 60 * 1000
