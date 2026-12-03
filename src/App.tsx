@@ -52,7 +52,6 @@ export default function App() {
   const [showLanding, setShowLanding] = useState(true)
   const [landingFeatureSlide, setLandingFeatureSlide] = useState(0)
   const [showPremiumAd, setShowPremiumAd] = useState(false)
-  const [memberStats, setMemberStats] = useState<{ total_users: number; premium_users: number } | null>(null)
   const [landingLeaving, setLandingLeaving] = useState(false)
   const [genre, setGenre] = useState('Trap')
   const [mood, setMood] = useState('Dark')
@@ -120,13 +119,6 @@ export default function App() {
       const timer = window.setTimeout(() => { setShowPremiumAd(true); sessionStorage.setItem('voc-premium-promo-seen', '1') }, 28000)
       return () => window.clearTimeout(timer)
     }
-  }, [])
-
-  useEffect(() => {
-    if (!supabase) return
-    supabase.rpc('get_public_member_stats').maybeSingle().then(({ data }) => {
-      if (data) setMemberStats(data as { total_users: number; premium_users: number })
-    })
   }, [])
 
   useEffect(() => {
@@ -537,8 +529,7 @@ export default function App() {
           <article className="plan-showcase-card premium echo-plan"><span className="plan-showcase-label">VOC-ENGINE ECHO</span><h3>Turn up your creativity.</h3><strong>₦1,800 <small>/ month</small></strong><ul><li>15 successful generations per day</li><li>Expanded genre collection</li><li>Members-only VOC Assistant</li><li>Premium Sound profile badge</li></ul><button onClick={()=>setShowPremiumAd(true)}>Choose Echo</button></article>
           <article className="plan-showcase-card premium sonar-plan"><span className="plan-showcase-label">VOC-ENGINE SONAR</span><h3>Make room for everything.</h3><strong>₦3,000 <small>/ month</small></strong><ul><li>50 successful generations per day</li><li>Full expanded genre collection</li><li>Members-only VOC Assistant</li><li>Premium Sound profile badge and Aurora UI</li></ul><button onClick={()=>setShowPremiumAd(true)}>Choose Sonar</button></article>
         </div>
-        <div className="member-stats"><div><strong>{memberStats ? memberStats.total_users.toLocaleString() : '—'}</strong><span>REGISTERED CREATORS</span></div><div><strong>{memberStats ? memberStats.premium_users.toLocaleString() : '—'}</strong><span>PREMIUM MEMBERS</span></div></div>
-        <p className="stats-footnote">Live totals from registered VOC-Engine accounts. Counts appear when the public stats service is deployed.</p>
+        <p className="stats-footnote">Your workspace is private by default. Projects, uploaded audio and creative assets are only available to their owners.</p>
       </section>
       <footer className="landing-footer"><span>VOC-ENGINE <i>●</i> YOUR SOUND, OUR GOAL.</span><span><a href="#terms" onClick={e=>{e.preventDefault();enterStudio();setActivePage("terms")}}>Terms of Service</a> · <a href="#privacy" onClick={e=>{e.preventDefault();enterStudio();setActivePage("privacy")}}>Privacy Policy</a> · <a href="#contact" onClick={e=>{e.preventDefault();enterStudio();setActivePage('contact')}}>Contact</a> · AN INNOVATION BY COOLSTONE INNOVATES</span></footer>
       {showPremiumAd && <div className="premium-ad-backdrop" role="dialog" aria-modal="true" aria-labelledby="premium-ad-title" onClick={()=>setShowPremiumAd(false)}><div className="premium-ad" onClick={event=>event.stopPropagation()}><button className="premium-ad-close" aria-label="Close Premium offer" onClick={()=>setShowPremiumAd(false)}><X size={18}/></button><div className="premium-ad-kicker"><Sparkles size={14}/> VOC-ENGINE PREMIUM</div><h2 id="premium-ad-title">Your ideas deserve more room.</h2><p>Get up to 50 successful generations every day for ₦1,800 per month. More creator tools are on the way.</p><div className="premium-ad-price">₦1,800 <small>/ month</small></div><button className="landing-primary" onClick={()=>{setShowPremiumAd(false);enterStudio()}}>Explore plans</button><small>Premium checkout is being prepared. No payment will be taken yet.</small></div></div>}
