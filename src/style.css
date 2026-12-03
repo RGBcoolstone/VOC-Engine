@@ -779,3 +779,46 @@ html,body,#root{min-width:320px;width:100%}.app-shell{width:100%;min-width:0}
 @keyframes guide-wave{from{transform:scaleY(.45)}to{transform:scaleY(1.25)}}@keyframes guide-progress{from{width:25%}to{width:90%}}@keyframes guide-pulse{0%{opacity:.65;transform:translate(-50%,-50%) scale(.7)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.7)}}
 @media(max-width:520px){.tutorial-modal{padding:18px}.tutorial-visual{aspect-ratio:1.45}.tutorial-footer{align-items:flex-start;flex-direction:column}.tutorial-footer>div:last-child{width:100%;justify-content:flex-end}.password-strength ul{grid-template-columns:1fr 1fr}}
 @media(prefers-reduced-motion:reduce){.tutorial-backdrop,.tutorial-modal,.tutorial-visual,.tutorial-mini-panel,.tutorial-pulse,.tutorial-wave i,.tutorial-progress i,.password-strength-meter i{animation:none!important;transition:none!important}}
+
+
+.password-strength{margin:-5px 0 15px;padding:12px;border:1px solid #37313f;border-radius:10px;background:#11121a}
+.password-strength-top{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:10px;color:#e8e4ed}
+.password-strength-top span{font-size:9px;font-weight:800;letter-spacing:.6px;text-transform:uppercase}
+.password-strength-top .weak{color:#f07886}.password-strength-top .medium{color:#e7bd6d}.password-strength-top .strong{color:#72d9a2}
+.password-strength-meter{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin:9px 0}
+.password-strength-meter i{height:4px;border-radius:9px;background:#373541;transition:background .2s,transform .2s}
+.password-strength-meter i.passed{background:linear-gradient(90deg,#36c98a,#7de0b3);animation:strength-pop .3s both}
+.password-strength ul{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;margin:9px 0 7px;padding:0;list-style:none}
+.password-strength li{display:flex;align-items:center;gap:6px;color:#8e8d9b;font-size:9px}
+.password-strength li span{font-size:12px;color:#6c6b79}.password-strength li.passed{color:#c9ead9}.password-strength li.passed span{color:#63d49a}
+.password-strength>small{color:#777887;font-size:9px}
+@keyframes strength-pop{from{transform:scaleX(.25);opacity:.3}to{transform:scaleX(1);opacity:1}}
+.auth-submit:disabled{opacity:.45;cursor:not-allowed}
+.tutorial-backdrop{position:fixed;inset:0;z-index:1200;display:grid;place-items:center;padding:18px;background:#05050bdc;backdrop-filter:blur(12px);animation:tutorial-fade .25s ease both}
+.tutorial-modal{position:relative;width:min(560px,100%);max-height:min(92dvh,820px);overflow:auto;border:1px solid #4a3b55;border-radius:20px;background:radial-gradient(ellipse at 80% 0%,#552d6540,transparent 45%),#11121b;padding:clamp(18px,4vw,30px);box-shadow:0 28px 100px #000a;animation:tutorial-rise .35s cubic-bezier(.2,.8,.2,1) both}
+.tutorial-close{position:absolute;right:15px;top:15px;width:34px;height:34px;display:grid;place-items:center;border:1px solid #393342;border-radius:50%;background:#1a1923;color:#bcb6c8}
+.tutorial-kicker{display:flex;align-items:center;gap:8px;color:#d89ce9;font-size:9px;font-weight:800;letter-spacing:1.3px}.tutorial-kicker span{margin-left:auto;margin-right:42px;color:#8f899a}
+.tutorial-visual{position:relative;overflow:hidden;margin:19px 0 22px;border:1px solid #383244;border-radius:13px;background:#0a0c13;aspect-ratio:1.8;animation:tutorial-scene-in .4s ease both}
+.tutorial-window-top{height:28px;display:flex;align-items:center;gap:5px;padding:0 10px;border-bottom:1px solid #ffffff12;background:#171721}
+.tutorial-window-top>i{width:6px;height:6px;border-radius:50%;background:#6d6178}.tutorial-window-top>b{margin-left:9px;color:#817b8e;font-size:7px;letter-spacing:1px}
+.tutorial-window-body{height:calc(100% - 28px);display:flex;gap:12px;padding:15px}
+.tutorial-mini-sidebar{width:17%;display:flex;flex-direction:column;gap:10px;padding:7px;border-right:1px solid #ffffff10}
+.tutorial-mini-sidebar span{height:7px;width:80%;border-radius:8px;background:#373243}.tutorial-mini-sidebar span:first-child{background:#a653bc}
+.tutorial-mini-content{flex:1;min-width:0}.tutorial-mini-heading{font-size:clamp(10px,2vw,14px);font-weight:800;color:#f2eaf7;margin-bottom:10px}
+.tutorial-mini-panel{height:calc(100% - 27px);min-height:82px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;border:1px solid #46334d;border-radius:9px;background:linear-gradient(130deg,#1b1725,#111522);color:#e9b5f1;animation:tutorial-panel-glow 2.6s ease-in-out infinite}
+.tutorial-mini-panel b{font-size:clamp(9px,1.7vw,12px);color:#f4edf8}.tutorial-mini-panel small{font-size:8px;color:#8c8999}
+.tutorial-pills{display:flex;gap:6px}.tutorial-pills i{width:35px;height:8px;border-radius:9px;background:#73447d}
+.tutorial-wave{height:22px;display:flex;align-items:center;gap:3px}.tutorial-wave i{width:3px;height:12px;border-radius:4px;background:#bc69d3;animation:guide-wave .8s ease-in-out infinite alternate}.tutorial-wave i:nth-child(3n){height:20px;animation-delay:.2s}.tutorial-wave i:nth-child(2n){height:9px;animation-delay:.4s}
+.tutorial-progress{width:65%;height:5px;border-radius:9px;background:#3a3044;overflow:hidden}.tutorial-progress i{display:block;width:72%;height:100%;background:linear-gradient(90deg,#e94c89,#8e5be0);animation:guide-progress 2s ease-in-out infinite alternate}
+.tutorial-pulse{position:absolute;left:50%;top:60%;width:90px;height:90px;transform:translate(-50%,-50%);border:1px solid #dc8ae966;border-radius:50%;animation:guide-pulse 2s ease-out infinite;pointer-events:none}
+.tutorial-copy .eyebrow{color:#c78bd8;font-size:9px;letter-spacing:1.4px}.tutorial-copy h2{margin:8px 0;font-size:clamp(21px,4vw,27px);letter-spacing:-.7px}.tutorial-copy p{margin:0;color:#aaa6b5;font-size:12px;line-height:1.75;max-width:470px}
+.tutorial-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:23px;padding-top:16px;border-top:1px solid #ffffff12}
+.tutorial-dots{display:flex;gap:6px}.tutorial-dots i{width:6px;height:6px;border-radius:50%;background:#494252}.tutorial-dots i.active{width:20px;border-radius:8px;background:#c56cdb}.tutorial-dots i.done{background:#7b4e91}
+.tutorial-footer>div:last-child{display:flex;align-items:center;gap:8px}.tutorial-footer button{min-height:36px;padding:0 12px;border-radius:8px;font-size:10px;font-weight:700}
+.tutorial-skip,.tutorial-back{border:1px solid #3a3544;background:transparent;color:#c0bac9}.tutorial-next{border:0;background:linear-gradient(105deg,#ee4c80,#9a56dc);color:#fff;box-shadow:0 6px 20px #a64edc35}
+@keyframes tutorial-fade{from{opacity:0}to{opacity:1}}@keyframes tutorial-rise{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes tutorial-scene-in{from{opacity:.3;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+@keyframes tutorial-panel-glow{0%,100%{box-shadow:inset 0 0 0 #a64edc00}50%{box-shadow:inset 0 0 35px #a64edc20}}
+@keyframes guide-wave{from{transform:scaleY(.45)}to{transform:scaleY(1.25)}}@keyframes guide-progress{from{width:25%}to{width:90%}}@keyframes guide-pulse{0%{opacity:.65;transform:translate(-50%,-50%) scale(.7)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.7)}}
+@media(max-width:520px){.tutorial-modal{padding:18px}.tutorial-visual{aspect-ratio:1.45}.tutorial-footer{align-items:flex-start;flex-direction:column}.tutorial-footer>div:last-child{width:100%;justify-content:flex-end}.password-strength ul{grid-template-columns:1fr 1fr}}
+@media(prefers-reduced-motion:reduce){.tutorial-backdrop,.tutorial-modal,.tutorial-visual,.tutorial-mini-panel,.tutorial-pulse,.tutorial-wave i,.tutorial-progress i,.password-strength-meter i{animation:none!important;transition:none!important}}
