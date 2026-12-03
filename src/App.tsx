@@ -190,7 +190,13 @@ export default function App() {
   }, [])
 
   useEffect(() => () => {
+    if (guitarLoopRef.current !== null) window.clearInterval(guitarLoopRef.current)
+    guitarLoopRef.current = null
+    guitarContextRef.current?.close().catch(() => undefined)
+    guitarContextRef.current = null
     ambienceContextRef.current?.pause()
+    ambienceContextRef.current?.removeAttribute('src')
+    ambienceContextRef.current?.load()
     ambienceContextRef.current = null
   }, [])
 
@@ -613,6 +619,7 @@ export default function App() {
         if (!AudioContextClass) throw new Error('Audio is not supported in this browser.')
         const context = new AudioContextClass()
         guitarContextRef.current = context
+        await context.resume()
         const master = context.createGain(); master.gain.value = 0.15; master.connect(context.destination)
         const delay = context.createDelay(1.2); delay.delayTime.value = 0.32
         const feedback = context.createGain(); feedback.gain.value = 0.14
@@ -639,6 +646,10 @@ export default function App() {
         setAmbiencePlaying(true)
         return
       } catch {
+        guitarContextRef.current?.close().catch(() => undefined)
+        guitarContextRef.current = null
+        if (guitarLoopRef.current !== null) window.clearInterval(guitarLoopRef.current)
+        guitarLoopRef.current = null
         setNotice('The acoustic guitar sound could not start in this browser.')
         setAmbiencePlaying(false)
         return
