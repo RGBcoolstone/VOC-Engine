@@ -409,6 +409,7 @@ export default function App() {
       if (startError) throw startError
       if (!started?.generationId) throw new Error(started?.error || 'ACE did not create a generation job.')
       const generationId = started.generationId as string
+      let providerUsed: 'ace'|'mureka' = started.provider === 'mureka' ? 'mureka' : 'ace'
       if (started.provider === 'mureka') { setActiveMusicProvider('mureka'); setAceStage('ACE unavailable · Mureka backup started') }
       const deadline = Date.now() + 15 * 60 * 1000
       let completed = false
@@ -419,7 +420,7 @@ export default function App() {
         })
         if (statusError) throw statusError
         if (status?.status === 'failed') throw new Error(status.error || 'ACE generation failed.')
-        if (status?.provider === 'mureka') { setActiveMusicProvider('mureka'); setAceStage('Mureka backup · Creating reference-inspired instrumental') }
+        if (status?.provider === 'mureka') { providerUsed = 'mureka'; setActiveMusicProvider('mureka'); setAceStage('Mureka backup · Creating reference-inspired instrumental') }
         else if (status?.stage === 'generating') setAceStage('ACE · Creating your instrumental')
         else setAceStage('ACE · Analysing your melody')
         if (status?.status === 'completed' && status?.track?.audioUrl) {
@@ -435,7 +436,7 @@ export default function App() {
       if (!completed) throw new Error('ACE is still processing this request. Open your project library later to check its generation status.')
       setUsageRefreshKey(value => value + 1)
       setAceStage('Complete')
-      setNotice(activeMusicProvider === 'mureka' ? 'Your Mureka backup instrumental is ready. Melody similarity is not guaranteed. Play it below or download the MP3.' : 'Your ACE instrumental is ready. Play it below or download the MP3.')
+      setNotice(providerUsed === 'mureka' ? 'Your Mureka backup instrumental is ready. Melody similarity is not guaranteed. Play it below or download the MP3.' : 'Your ACE instrumental is ready. Play it below or download the MP3.')
     } catch (error) {
       setNotice(error instanceof Error ? error.message : 'Could not generate your ACE instrumental.')
       setAceStage('')
