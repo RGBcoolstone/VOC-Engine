@@ -622,3 +622,14 @@ button:disabled{opacity:.6;cursor:wait}.account-pill{display:flex;align-items:ce
 .legal-page h2{margin-top:23px;font-size:14px;color:#f1dbea}.legal-page p{font-size:11px;line-height:1.75;color:#aeb0bd}
 .legal-links{display:flex;gap:15px;margin:18px 0}.legal-links button{border:0;background:none;color:#e59ac0;font-size:10px}
 @media(max-width:680px){.plan-upgrade-actions{flex-direction:column}.voc-chat-message{max-width:94%}}
+
+
+/* Premium ambience and visual identity */
+.studio-theme-aurora{background:linear-gradient(120deg,#0c0c16,#171126,#0d1724,#11101b);background-size:300% 300%;animation:aurora-flow 18s ease infinite}
+.premium-motion{position:relative}
+.premium-motion:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.23;background:radial-gradient(circle at 15% 15%,#e84d9a33,transparent 28%),radial-gradient(circle at 85% 25%,#477ef033,transparent 30%);animation:premium-float 14s ease-in-out infinite alternate}
+.premium-motion>*{position:relative;z-index:1}
+.studio-theme-mono{filter:grayscale(.88)}
+@keyframes aurora-flow{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+@keyframes premium-float{from{transform:translate3d(-1%,0,0);opacity:.12}to{transform:translate3d(1%,1%,0);opacity:.38}}
+@media(prefers-reduced-motion:reduce){.studio-theme-aurora,.premium-motion:before{animation:none!important}}
