@@ -125,6 +125,25 @@ export default function App() {
   const fileRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
+    if (typeof window === 'undefined' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    let lastRipple = 0
+    const onPointerDown = (event: PointerEvent) => {
+      if (event.button !== 0) return
+      const now = performance.now()
+      if (now - lastRipple < 42) return
+      lastRipple = now
+      const ripple = document.createElement('span')
+      ripple.className = 'voc-click-ripple'
+      ripple.style.left = event.clientX + 'px'
+      ripple.style.top = event.clientY + 'px'
+      document.body.appendChild(ripple)
+      ripple.addEventListener('animationend', () => ripple.remove(), { once: true })
+    }
+    document.addEventListener('pointerdown', onPointerDown, { passive: true })
+    return () => document.removeEventListener('pointerdown', onPointerDown)
+  }, [])
+
+  useEffect(() => {
     if (typeof window === 'undefined') return
     if (!sessionStorage.getItem('voc-premium-promo-seen')) {
       const timer = window.setTimeout(() => { setShowPremiumAd(true); sessionStorage.setItem('voc-premium-promo-seen', '1') }, 28000)
@@ -615,7 +634,7 @@ export default function App() {
       <InstallBanner/>
       <header className="topbar"><div className="breadcrumb">Workspace <span>/</span> <b>{activePage==='library' ? 'My Library' : activePage==='studio' ? 'Create' : activePage[0].toUpperCase()+activePage.slice(1)}</b></div><div className="top-actions"><button className="account-pill" onClick={returnToLanding}>Home</button><span className="status"><i/> STUDIO PREVIEW</span>{user ? <button className="account-pill" onClick={signOut}>{user.email} · Sign out</button> : <button className="account-pill" onClick={()=>{setAuthMode('signin');setAuthOpen(true)}}>Sign in <LogIn size={14}/></button>}<button className="icon-btn" aria-label="Open studio guide" title="How to use VOC-Engine" onClick={()=>{setTutorialStep(0);setTutorialOpen(true)}}><CircleHelp size={18}/></button></div></header>
       <section className={`content ${accountPlan!=='free'?'premium-motion':''} studio-theme-${theme}`}>
-        {libraryBlock}
+                {activePage==='library' && <section className="library-panel"><div className="library-heading"><div><div className="eyebrow">YOUR WORKSPACE</div><h2>My Library</h2><p>Open a project to continue editing it</p></div><button className="close-library" onClick={()=>setLibraryOpen(false)}><X size={17}/></button></div>{!user ? <p className="empty-library">Sign in to view your saved projects.</p> : projects.length === 0 ? <p className="empty-library">No projects yet. Save your first melody from the studio.</p> : <div className="project-list">{projects.map(project=><div className="project-row" key={project.id}><button className="project-open" onClick={async()=>{if(!supabase||!user)return;setProjectLoading(true);try{setActiveProjectId(project.id);setTitle(project.title);setGenre(project.genre||'Trap');setMood(project.mood||'Dark');setDirection(project.prompt||'');setFile(null);setTranscription(null);setArrangement(null);setAudioInputId('');const {data:input}=await supabase.from('audio_inputs').select('id').eq('project_id',project.id).eq('user_id',user.id).order('created_at',{ascending:false}).limit(1).maybeSingle();if(input)setAudioInputId(input.id);const {data:score}=await supabase.from('melody_transcriptions').select('id,status,note_events,audio_duration_seconds,sample_rate,reviewed_at').eq('project_id',project.id).eq('user_id',user.id).order('created_at',{ascending:false}).limit(1).maybeSingle();if(score)setTranscription({id:score.id,status:score.status,notes:score.note_events as TranscriptionResult['notes'],durationSeconds:Number(score.audio_duration_seconds||0),sampleRate:score.sample_rate,reviewed_at:score.reviewed_at} as SavedTranscription);const {data:mix}=await supabase.from('instrumental_arrangements').select('id,engine_version,tempo_bpm,key_signature,duration_seconds,chord_progression,tracks').eq('project_id',project.id).eq('user_id',user.id).order('created_at',{ascending:false}).limit(1).maybeSingle();if(mix)setArrangement({id:mix.id,data:{engineVersion:mix.engine_version,tempoBpm:mix.tempo_bpm,keySignature:mix.key_signature,durationSeconds:Number(mix.duration_seconds),chords:mix.chord_progression as Arrangement['chords'],sections:[],tracks:mix.tracks as Arrangement['tracks']}});setActivePage('studio');setNotice('Project opened. Update its settings or continue building the instrumental.')}catch(error){setNotice(error instanceof Error?error.message:'Could not open this project.')}finally{setProjectLoading(false)}}}><div className="project-icon"><Disc3 size={18}/></div><div><b>{project.title}</b><small>{project.genre||'No genre'} · {project.mood||'No mood'} · {new Date(project.created_at).toLocaleDateString()}</small></div><span className="project-open-label">{projectLoading?'Opening…':'Open & edit'}</span></button><button className="project-delete" title={`Delete ${project.title}`} aria-label={`Delete ${project.title}`} disabled={deletingProjectId===project.id} onClick={async()=>{if(!supabase||!user)return;if(!window.confirm(`Delete "${project.title}" and all its saved audio and arrangements? This cannot be undone.`))return;setDeletingProjectId(project.id);try{const [{data:inputs,error:inputError},{data:tracks,error:trackError}]=await Promise.all([supabase.from('audio_inputs').select('storage_path').eq('project_id',project.id).eq('user_id',user.id),supabase.from('generated_tracks').select('storage_path').eq('project_id',project.id).eq('user_id',user.id)]);if(inputError)throw inputError;if(trackError)throw trackError;const paths=[...(inputs||[]),...(tracks||[])].map(item=>item.storage_path).filter(Boolean);if(paths.length){const {error:storageError}=await supabase.storage.from('voc-audio').remove(paths);if(storageError)throw storageError}const {error}=await supabase.from('projects').delete().eq('id',project.id).eq('user_id',user.id);if(error)throw error;setProjects(current=>current.filter(item=>item.id!==project.id));if(activeProjectId===project.id){setActiveProjectId('');setAudioInputId('');setTranscription(null);setArrangement(null);setFile(null);setTitle('Untitled beat');setDirection('')}setNotice('Project and its saved audio have been deleted.')}catch(error){setNotice(error instanceof Error?error.message:'Could not delete this project.')}finally{setDeletingProjectId('')}}}><Trash2 size={16}/><span>{deletingProjectId===project.id?'Deleting…':'Delete'}</span></button></div>)}</div>}</section>}
         {activePage==='studio' && <>
         <PlanUsagePanel userId={user?.id ?? null} refreshKey={usageRefreshKey} isFounder={isFounder} onUpgradeInfo={(tier) => { void startPaystackCheckout(tier || 'echo') }} onSignIn={() => { setAuthMode('signin'); setAuthOpen(true) }} />
 
