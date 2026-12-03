@@ -714,3 +714,22 @@ html,body,#root{min-width:320px;width:100%}.app-shell{width:100%;min-width:0}
 @keyframes demo-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
 @keyframes demo-shimmer{0%{filter:brightness(.8)}50%{filter:brightness(1.4)}100%{filter:brightness(.8)}}
 @media(max-width:680px){.landing-feature-carousel{grid-template-columns:1fr}.landing-demo-window{min-height:140px}.creative-page{padding:17px}.output-toolbar{align-items:flex-start;flex-direction:column}}
+
+
+/* Desktop auth and install layout correction */
+.app-shell>.main{min-width:0;flex:1 1 auto;width:calc(100% - 244px)}
+.main>.install-banner{width:min(calc(100% - 48px),1040px);margin:12px auto 0}
+.modal-backdrop{position:fixed!important;inset:0!important;z-index:1000!important;display:grid!important;place-items:center!important;padding:24px!important;overflow-y:auto}
+.auth-modal{width:min(440px,calc(100vw - 48px));max-width:100%;max-height:calc(100dvh - 48px);overflow-y:auto;overscroll-behavior:contain}
+@media(min-width:1101px){
+  .auth-modal{padding:30px}
+  .auth-modal h2{font-size:25px}
+  .auth-modal>p{font-size:12px}
+  .auth-modal label{font-size:9px}
+  .auth-modal input{font-size:13px}
+}
+@media(max-width:680px){
+  .main>.install-banner{width:calc(100% - 24px);margin:8px auto 0}
+  .modal-backdrop{padding:12px!important}
+  .auth-modal{width:min(100%,420px);max-height:calc(100dvh - 24px);padding:22px 19px}
+}
