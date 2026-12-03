@@ -1196,3 +1196,5 @@ textarea{resize:vertical}
 @media(prefers-reduced-motion:reduce){
   .theme-ocean *, .theme-whales *, .theme-deep *{scroll-behavior:auto!important}
 }
+
+.landing-page.theme-ocean{background:radial-gradient(ellipse at 78% 0%,rgba(24,147,178,.24),transparent 45%),linear-gradient(145deg,#071b2a,#091523 58%,#080d19)}
