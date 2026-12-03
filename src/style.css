@@ -1128,3 +1128,71 @@ textarea{resize:vertical}
 .theme-ocean .generate-btn{background:linear-gradient(110deg,#168da8,#6257b6)}
 @media(max-width:760px){.ambience-dock{right:10px;bottom:calc(72px + var(--safe-bottom));max-width:calc(100vw - 20px)}.ambience-dock select{max-width:min(42vw,150px);font-size:10px;padding-inline:8px}.ambience-dock button{padding-inline:10px}}
 @media(prefers-reduced-motion:reduce){.ambience-dock,.ambience-dock *{transition:none!important}}
+
+
+/* Liquid-glass ambience identities */
+.ambience-dock{
+  isolation:isolate;overflow:hidden;
+  border:1px solid rgba(218,245,255,.34);
+  background:linear-gradient(135deg,rgba(232,250,255,.19),rgba(105,165,201,.10) 48%,rgba(19,38,67,.32));
+  -webkit-backdrop-filter:blur(28px) saturate(190%);
+  backdrop-filter:blur(28px) saturate(190%);
+  box-shadow:0 14px 42px rgba(0,8,24,.34),inset 0 1px 0 rgba(255,255,255,.30),inset 0 -1px 0 rgba(255,255,255,.08);
+}
+.ambience-dock:before{
+  content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;
+  background:linear-gradient(115deg,rgba(255,255,255,.20),transparent 36%,rgba(255,255,255,.04) 72%,transparent);
+  opacity:.8;z-index:-1;
+}
+.ambience-dock select,.ambience-dock button{
+  border-color:rgba(223,247,255,.24);
+  background:rgba(13,34,55,.34);
+  -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.14);
+}
+.ambience-dock button{
+  background:linear-gradient(125deg,rgba(77,204,222,.72),rgba(94,116,224,.72));
+  border:1px solid rgba(255,255,255,.28);
+  box-shadow:0 4px 18px rgba(43,171,207,.24),inset 0 1px 0 rgba(255,255,255,.32);
+}
+.theme-ocean .panel,.theme-ocean .library-panel,.theme-ocean .topbar,.theme-ocean .sidebar,
+.landing-page.theme-ocean .landing-demo-window,.landing-page.theme-ocean .visual-card{
+  background:linear-gradient(145deg,rgba(18,68,91,.60),rgba(7,25,43,.70));
+  border-color:rgba(117,222,237,.23);
+  -webkit-backdrop-filter:blur(24px) saturate(150%);backdrop-filter:blur(24px) saturate(150%);
+  box-shadow:inset 0 1px 0 rgba(224,251,255,.12),0 18px 48px rgba(0,0,0,.12);
+}
+.theme-whales{--accent:#a98bff;--accent-strong:#7860d9;--glow:rgba(153,123,255,.22)}
+.theme-whales .main,.landing-page.theme-whales{
+  background:radial-gradient(ellipse at 78% 0%,rgba(103,82,184,.24),transparent 43%),linear-gradient(145deg,#0b1027,#10132a 58%,#080d1c);
+}
+.theme-whales .panel,.theme-whales .library-panel,.theme-whales .topbar,.theme-whales .sidebar,
+.landing-page.theme-whales .landing-demo-window,.landing-page.theme-whales .visual-card{
+  background:linear-gradient(145deg,rgba(54,48,104,.48),rgba(13,19,43,.70));
+  border-color:rgba(185,166,255,.25);
+  -webkit-backdrop-filter:blur(26px) saturate(165%);backdrop-filter:blur(26px) saturate(165%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 18px 48px rgba(0,0,0,.18);
+}
+.theme-whales .nav-item.active{background:linear-gradient(110deg,rgba(106,84,183,.45),rgba(53,74,142,.36));color:#e5dcff}
+.theme-whales .generate-btn{background:linear-gradient(110deg,#7862d8,#4e8fca)}
+.theme-deep{--accent:#59d7c5;--accent-strong:#1b9c9b;--glow:rgba(46,203,188,.20)}
+.theme-deep .main,.landing-page.theme-deep{
+  background:radial-gradient(ellipse at 72% -5%,rgba(13,135,139,.24),transparent 44%),linear-gradient(145deg,#061b25,#07121e 60%,#080d19);
+}
+.theme-deep .panel,.theme-deep .library-panel,.theme-deep .topbar,.theme-deep .sidebar,
+.landing-page.theme-deep .landing-demo-window,.landing-page.theme-deep .visual-card{
+  background:linear-gradient(145deg,rgba(20,91,91,.43),rgba(7,27,39,.72));
+  border-color:rgba(103,229,210,.22);
+  -webkit-backdrop-filter:blur(26px) saturate(160%);backdrop-filter:blur(26px) saturate(160%);
+  box-shadow:inset 0 1px 0 rgba(228,255,250,.14),0 18px 48px rgba(0,0,0,.18);
+}
+.theme-deep .nav-item.active{background:linear-gradient(110deg,rgba(19,125,121,.42),rgba(24,78,100,.40));color:#c4fff4}
+.theme-deep .generate-btn{background:linear-gradient(110deg,#138f91,#416ec5)}
+.theme-ocean .ambience-dock{box-shadow:0 14px 42px rgba(0,22,39,.42),inset 0 1px 0 rgba(231,255,255,.35)}
+.theme-whales .ambience-dock button{background:linear-gradient(125deg,rgba(153,116,255,.78),rgba(83,126,221,.72))}
+.theme-deep .ambience-dock button{background:linear-gradient(125deg,rgba(31,183,163,.76),rgba(52,121,183,.76))}
+.ambience-note a{color:#9bdff0;text-decoration:none}
+.ambience-note a:hover{text-decoration:underline}
+@media(prefers-reduced-motion:reduce){
+  .theme-ocean *, .theme-whales *, .theme-deep *{scroll-behavior:auto!important}
+}
