@@ -662,3 +662,13 @@ html,body,#root{min-width:320px;width:100%}.app-shell{width:100%;min-width:0}
 .google-auth-btn:disabled{opacity:.65;cursor:wait}
 .google-mark{width:18px;height:18px;flex:0 0 18px}
 .google-auth-label{color:#3c4043}
+
+
+/* Landing-page account actions */
+.landing-nav-actions{display:flex;align-items:center;gap:9px}
+.landing-nav-signin,.landing-nav-signup{display:flex;align-items:center;justify-content:center;min-height:38px;padding:0 15px;border-radius:8px;font-size:11px;font-weight:700;cursor:pointer;transition:transform .18s,background .18s,border-color .18s}
+.landing-nav-signin{border:1px solid #3a3545;background:transparent;color:#eee}
+.landing-nav-signin:hover{background:#ffffff0b;border-color:#76677f}
+.landing-nav-signup{border:1px solid transparent;background:linear-gradient(105deg,#f04472,#a64edc 65%,#477ef0);color:#fff;box-shadow:0 7px 22px #a64edc25}
+.landing-nav-signin:hover,.landing-nav-signup:hover{transform:translateY(-2px)}
+@media(max-width:560px){.landing-nav{gap:8px}.landing-nav-actions{gap:5px}.landing-nav-signin,.landing-nav-signup{min-height:34px;padding:0 9px;font-size:9px}.landing-nav-cta{padding:9px 9px;font-size:9px}}
