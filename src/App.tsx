@@ -74,10 +74,10 @@ export default function App() {
   const [profileName, setProfileName] = useState('')
   const [profileBio, setProfileBio] = useState('')
   const [soundEnabled, setSoundEnabled] = useState(true)
-  const [theme, setTheme] = useState<'midnight'|'aurora'|'mono'|'ocean'>('midnight')
+  const [theme, setTheme] = useState<'midnight'|'aurora'|'mono'|'ocean'|'whales'|'deep'>('midnight')
   const [ambience, setAmbience] = useState<'off'|'waves'|'whales'|'deep'>('off')
   const [ambiencePlaying, setAmbiencePlaying] = useState(false)
-  const ambienceContextRef = useRef<AudioContext | null>(null)
+  const ambienceContextRef = useRef<HTMLAudioElement | null>(null)
   const ambienceNodesRef = useRef<AudioNode[]>([])
   const [savedAssets,setSavedAssets]=useState<{id:string;kind:string;prompt:string;content:string|null;storage_path:string|null;created_at:string}[]>([])
   const [profileBusy, setProfileBusy] = useState(false)
@@ -261,7 +261,7 @@ export default function App() {
       setProfileBio(data.bio || '')
       setAccountPlan(user.app_metadata?.role === 'founder' ? 'sonar' : data.plan === 'echo' || data.plan === 'sonar' ? data.plan : 'free')
       setSoundEnabled(data.sound_enabled !== false)
-      setTheme(data.theme === 'aurora' || data.theme === 'mono' || data.theme === 'ocean' ? data.theme : 'midnight')
+      setTheme(data.theme === 'aurora' || data.theme === 'mono' || data.theme === 'ocean' || data.theme === 'whales' || data.theme === 'deep' ? data.theme : 'midnight')
     })
     void supabase.from('profiles').upsert({
       id: user.id,
@@ -568,7 +568,7 @@ export default function App() {
       const saved = localStorage.getItem('voc-ambience')
       if (saved === 'waves' || saved === 'whales' || saved === 'deep' || saved === 'off') setAmbience(saved)
       const savedTheme = localStorage.getItem('voc-visual-theme')
-      if (!user && (savedTheme === 'midnight' || savedTheme === 'aurora' || savedTheme === 'mono' || savedTheme === 'ocean')) setTheme(savedTheme)
+      if (!user && (savedTheme === 'midnight' || savedTheme === 'aurora' || savedTheme === 'mono' || savedTheme === 'ocean' || savedTheme === 'whales' || savedTheme === 'deep')) setTheme(savedTheme)
     } catch { /* Storage may be unavailable in private browsing. */ }
   }, [user])
 
@@ -576,10 +576,19 @@ export default function App() {
     try { localStorage.setItem('voc-ambience', ambience); localStorage.setItem('voc-visual-theme', theme) } catch { /* Ignore unavailable storage. */ }
   }, [ambience, theme])
 
+  const ambienceSources = {
+    waves: 'https://www.fisheries.noaa.gov/s3/2023-04/Quiet-AWI-Van-Opzeeland-02-quiet-ocean-clip.mp3',
+    whales: 'https://www.fisheries.noaa.gov/s3/2023-04/Meno-song-NOAA-PAGroup-13-humpback-clip.mp3',
+    deep: 'https://www.fisheries.noaa.gov/s3/2023-04/Cornell-NY-LongIsland-20090123-000000-LPfilter20-amplified-x8speed-blue-clip.mp3',
+  } as const
+
   function stopAmbience() {
-    ambienceNodesRef.current.forEach(node => { try { if ('stop' in node && typeof (node as AudioScheduledSourceNode).stop === 'function') (node as AudioScheduledSourceNode).stop() } catch { /* Already stopped. */ } })
-    ambienceNodesRef.current = []
-    void ambienceContextRef.current?.close()
+    const audio = ambienceContextRef.current
+    if (audio) {
+      audio.pause()
+      audio.removeAttribute('src')
+      audio.load()
+    }
     ambienceContextRef.current = null
     setAmbiencePlaying(false)
   }
@@ -587,64 +596,35 @@ export default function App() {
   async function startAmbience(preset = ambience) {
     stopAmbience()
     if (preset === 'off') return
-    const AudioContextClass = window.AudioContext || (window as typeof window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
-    if (!AudioContextClass) { setNotice('Ambient audio is not supported in this browser.'); return }
-    try {
-      const ctx = new AudioContextClass()
-      ambienceContextRef.current = ctx
-      await ctx.resume()
-      const master = ctx.createGain()
-      master.gain.value = preset === 'deep' ? 0.11 : 0.075
-      master.connect(ctx.destination)
-      const buffer = ctx.createBuffer(1, ctx.sampleRate * 4, ctx.sampleRate)
-      const samples = buffer.getChannelData(0)
-      for (let i = 0; i < samples.length; i++) samples[i] = (Math.random() * 2 - 1) * 0.7
-      const noise = ctx.createBufferSource()
-      noise.buffer = buffer
-      noise.loop = true
-      const filter = ctx.createBiquadFilter()
-      filter.type = preset === 'waves' ? 'lowpass' : 'lowpass'
-      filter.frequency.value = preset === 'waves' ? 520 : preset === 'whales' ? 240 : 170
-      filter.Q.value = 0.55
-      const noiseGain = ctx.createGain()
-      noiseGain.gain.value = preset === 'waves' ? 0.9 : preset === 'deep' ? 0.42 : 0.18
-      noise.connect(filter); filter.connect(noiseGain); noiseGain.connect(master)
-      noise.start()
-      ambienceNodesRef.current.push(noise)
-      const lfo = ctx.createOscillator()
-      const lfoGain = ctx.createGain()
-      lfo.frequency.value = preset === 'waves' ? 0.12 : 0.035
-      lfoGain.gain.value = preset === 'waves' ? 250 : 65
-      lfo.connect(lfoGain); lfoGain.connect(filter.frequency); lfo.start()
-      ambienceNodesRef.current.push(lfo)
-      if (preset === 'whales' || preset === 'deep') {
-        ;[0, 1].forEach((index) => {
-          const tone = ctx.createOscillator()
-          const toneGain = ctx.createGain()
-          const drift = ctx.createOscillator()
-          const driftGain = ctx.createGain()
-          tone.type = 'sine'
-          tone.frequency.value = index ? 92 : 68
-          toneGain.gain.value = preset === 'whales' ? 0.12 : 0.045
-          drift.frequency.value = index ? 0.018 : 0.012
-          driftGain.gain.value = index ? 18 : 11
-          drift.connect(driftGain); driftGain.connect(tone.frequency)
-          tone.connect(toneGain); toneGain.connect(master)
-          tone.start(); drift.start()
-          ambienceNodesRef.current.push(tone, drift)
-        })
+    const audio = new Audio(ambienceSources[preset])
+    audio.loop = true
+    audio.preload = 'none'
+    audio.volume = preset === 'waves' ? 0.34 : 0.24
+    audio.addEventListener('error', () => {
+      if (ambienceContextRef.current === audio) {
+        setAmbiencePlaying(false)
+        setNotice('This recording could not be loaded. Check your connection and try again.')
       }
+    }, { once: true })
+    ambienceContextRef.current = audio
+    try {
+      await audio.play()
       setAmbiencePlaying(true)
     } catch {
-      stopAmbience()
-      setNotice('Could not start ambient audio. Try pressing play again.')
+      if (ambienceContextRef.current === audio) ambienceContextRef.current = null
+      setAmbiencePlaying(false)
+      setNotice('The recording could not start. Press Listen to try again.')
     }
   }
 
   function changeAmbience(value: 'off'|'waves'|'whales'|'deep') {
     setAmbience(value)
-    if (value === 'off') stopAmbience()
-    else if (ambiencePlaying) void startAmbience(value)
+    if (value === 'off') {
+      stopAmbience()
+      return
+    }
+    setTheme(value === 'waves' ? 'ocean' : value === 'whales' ? 'whales' : 'deep')
+    if (ambiencePlaying) void startAmbience(value)
   }
 
   async function signOut() {
@@ -654,7 +634,7 @@ export default function App() {
   }
 
   return showLanding ? <div className={`landing-page${landingLeaving ? " landing-page-exit" : ""}`}>
-    <div className="ambience-dock" aria-label="Ambient sound controls"><select aria-label="Choose ambient sound" value={ambience} onChange={e=>changeAmbience(e.target.value as 'off'|'waves'|'whales'|'deep')}><option value="off">Sound off</option><option value="waves">Ocean waves</option><option value="whales">Whale-like tones</option><option value="deep">Deep ocean</option></select><button type="button" onClick={()=>ambiencePlaying?stopAmbience():void startAmbience()} aria-label={ambiencePlaying?'Stop ambience':'Play ambience'} title={ambiencePlaying?'Stop ambience':'Play ambience'}><Volume2 size={16}/><span>{ambiencePlaying?'Pause':'Listen'}</span></button></div>
+    <div className="ambience-dock" aria-label="Ambient sound controls"><select aria-label="Choose ambient sound" value={ambience} onChange={e=>changeAmbience(e.target.value as 'off'|'waves'|'whales'|'deep')}><option value="off">Sound off</option><option value="waves">Quiet ocean</option><option value="whales">Humpback whale song</option><option value="deep">Blue whale calls</option></select><button type="button" onClick={()=>ambiencePlaying?stopAmbience():void startAmbience()} aria-label={ambiencePlaying?'Stop ambience':'Play ambience'} title={ambiencePlaying?'Stop ambience':'Play ambience'}><Volume2 size={16}/><span>{ambiencePlaying?'Pause':'Listen'}</span></button></div>
     <InstallBanner/>
     <header className="landing-nav">
       <a className="brand" href="#" onClick={e=>e.preventDefault()}><span className="brand-mark"><AudioLines size={21}/></span><span>VOC<span className="brand-accent">.</span>ENGINE</span></a>
@@ -763,7 +743,7 @@ export default function App() {
       {activePage==='artwork' && <section className="account-page panel creative-page"><div className="eyebrow">VOC-ENGINE CREATIVE SUITE</div><h1>Album cover studio</h1><p>Describe the visual identity of your next single, EP or album.</p><label>ART DIRECTION<textarea value={creativePrompt} onChange={e=>setCreativePrompt(e.target.value)} rows={4} maxLength={1200} placeholder="e.g. cinematic midnight city, rain, lone silhouette, violet and crimson lighting, no text…"/></label><button className="generate-btn" disabled={creativeBusy||!creativePrompt.trim()||(!isFounder&&accountPlan==='free')} onClick={async()=>{if(!supabase||!user){setAuthOpen(true);return}setCreativeBusy(true);setCreativeResult('');try{const {data,error}=await supabase.functions.invoke('voc-creative',{body:{action:'cover',prompt:creativePrompt}});if(error)throw error;if(!data?.imageUrl)throw new Error(data?.error||'Cover generation failed.');setCreativeResult(data.imageUrl);if(supabase&&user){const {data:assets}=await supabase.from('creative_assets').select('id,kind,prompt,content,storage_path,created_at').eq('user_id',user.id).order('created_at',{ascending:false}).limit(50);setSavedAssets((assets||[]) as typeof savedAssets)}}catch(e){setNotice(e instanceof Error?e.message:'Could not generate cover art.')}finally{setCreativeBusy(false)}}}>{creativeBusy?'Creating artwork…':'Generate cover art'} <Sparkles size={16}/></button>{creativeResult.startsWith('http')&&<div className="creative-output"><img className="generated-cover" src={creativeResult} alt="Generated album cover"/><a className="account-pill" href={creativeResult} target="_blank" rel="noreferrer">Open artwork</a></div>}{!isFounder&&accountPlan==='free'&&<p className="feature-gate">Cover Art Studio is included with Echo and Sonar.</p>}</section>}
       {activePage==='contact' && <section className="account-page panel creative-page"><div className="eyebrow">WE'RE LISTENING</div><h1>Contact VOC-Engine</h1><p>Questions, feedback, partnerships or support — send the team a message.</p><form className="contact-form" onSubmit={async e=>{e.preventDefault();if(!supabase)return;setContactBusy(true);try{const {data,error}=await supabase.functions.invoke('voc-contact',{body:{name:contactName,email:contactEmail,subject:contactSubject,message:contactMessage}});if(error)throw error;if(!data?.success)throw new Error(data?.error||'Message could not be sent.');setContactName('');setContactEmail('');setContactSubject('');setContactMessage('');setNotice(data.emailSent?'Message delivered to the VOC-Engine team. Thank you.':'Message saved successfully. Email forwarding still needs sender setup.')}catch(err){setNotice(err instanceof Error?err.message:'Could not send your message.')}finally{setContactBusy(false)}}}><label>YOUR NAME<input className="project-title-input" required maxLength={100} value={contactName} onChange={e=>setContactName(e.target.value)}/></label><label>EMAIL ADDRESS<input className="project-title-input" type="email" required maxLength={254} value={contactEmail} onChange={e=>setContactEmail(e.target.value)}/></label><label>SUBJECT<input className="project-title-input" required maxLength={160} value={contactSubject} onChange={e=>setContactSubject(e.target.value)}/></label><label>MESSAGE<textarea required minLength={10} maxLength={4000} rows={5} value={contactMessage} onChange={e=>setContactMessage(e.target.value)}/></label><button className="generate-btn" disabled={contactBusy}>{contactBusy?'Sending…':'Send message'} <ArrowUpRight size={16}/></button></form><small>Support inbox: natpro123x@gmail.com</small></section>}
       {activePage==='profile' && <section className="account-page panel"><div className="eyebrow">YOUR CREATOR IDENTITY</div><h1>Artist profile</h1><div className="profile-hero"><div className={`profile-large-avatar ${accountPlan!=='free'?'sound-avatar':''}`}>{(profileName||user?.email||'V').slice(0,1).toUpperCase()}{accountPlan!=='free'&&<Volume2 size={18}/>}</div><div><h2>{profileName||user?.email?.split('@')[0]||'Guest artist'}</h2><span className={`plan-badge ${accountPlan}`}>{isFounder?'FOUNDER':accountPlan.toUpperCase()} MEMBER</span><p>{user?.email||'Not signed in'}</p>{isFounder&&<span className="profile-founder-tag"><ShieldCheck size={12}/> FOUNDER · FULL ACCESS</span>}</div></div><div className="profile-stat-grid"><div><strong>{projects.length}</strong><small>PROJECTS</small></div><div><strong>{accountPlan==='sonar'?'50':accountPlan==='echo'?'15':'5'}</strong><small>DAILY GENERATIONS{isFounder?' · UNLIMITED':''}</small></div><div><strong>{accountPlan.toUpperCase()}</strong><small>MEMBERSHIP</small></div></div><label>DISPLAY NAME<input className="project-title-input" value={profileName} onChange={e=>setProfileName(e.target.value)} maxLength={60}/></label><label>ARTIST BIO<textarea value={profileBio} onChange={e=>setProfileBio(e.target.value)} rows={4} maxLength={280} placeholder="Tell the VOC community about your sound…"/></label><div className="profile-meta"><span>Account email</span><b>{user?.email||'Not signed in'}</b></div><div className="profile-meta"><span>Authentication</span><b>{user?.app_metadata?.provider||'Email'}</b></div><button className="generate-btn" disabled={!user||profileBusy} onClick={async()=>{if(!supabase||!user){setAuthOpen(true);return}setProfileBusy(true);const {error}=await supabase.from('profiles').upsert({id:user.id,display_name:profileName.trim(),bio:profileBio},{onConflict:'id'});setProfileBusy(false);setNotice(error?error.message:'Profile saved.');}}>{profileBusy?'Saving…':'Save profile'} <ArrowUpRight size={15}/></button>{savedAssets.length>0&&<div className="profile-assets"><h2>Your creative vault</h2><div className="profile-asset-grid">{savedAssets.slice(0,6).map(asset=><article key={asset.id}><b>{asset.kind==='cover'?'Album artwork':'Lyrics draft'}</b><small>{new Date(asset.created_at).toLocaleDateString()}</small>{asset.kind==='lyrics'?<p>{asset.content?.slice(0,130)}…</p>:<p>{asset.prompt}</p>}</article>)}</div></div>}<button className="account-pill" onClick={()=>setActivePage('settings')}>Account settings <Settings size={14}/></button></section>}
-      {activePage==='settings' && <section className="account-page panel"><div className="eyebrow">PERSONALISE YOUR STUDIO</div><h1>Settings</h1><div className="settings-row"><div><b>Sound identity</b><p>Show your sound-wave badge on your profile when you have a paid plan.</p></div><button className={`toggle-pill ${soundEnabled?'on':''}`} onClick={()=>setSoundEnabled(v=>!v)}>{soundEnabled?'ON':'OFF'}</button></div><div className="field"><label>STUDIO THEME</label><div className="mood-grid"><button className={theme==='midnight'?'selected':''} onClick={()=>setTheme('midnight')}>Midnight</button><button className={theme==='aurora'?'selected':''} onClick={()=>setTheme('aurora')}>Aurora</button><button className={theme==='mono'?'selected':''} onClick={()=>setTheme('mono')}>Monochrome</button><button className={theme==='ocean'?'selected':''} onClick={()=>setTheme('ocean')}>Ocean</button></div></div><div className="field"><label>AMBIENT SOUND</label><div className="mood-grid"><button className={ambience==='off'?'selected':''} onClick={()=>changeAmbience('off')}>Off</button><button className={ambience==='waves'?'selected':''} onClick={()=>changeAmbience('waves')}>Ocean waves</button><button className={ambience==='whales'?'selected':''} onClick={()=>changeAmbience('whales')}>Whale-like tones</button><button className={ambience==='deep'?'selected':''} onClick={()=>changeAmbience('deep')}>Deep ocean</button></div><p className="ambience-note">Generated in your browser — no recordings or external audio downloads. Press Listen to start.</p></div><button className="generate-btn" disabled={!user||profileBusy} onClick={async()=>{if(!supabase||!user){setAuthOpen(true);return}setProfileBusy(true);const {error}=await supabase.from('profiles').upsert({id:user.id,sound_enabled:soundEnabled,theme},{onConflict:'id'});setProfileBusy(false);setNotice(error?error.message:'Settings saved.');}}>{profileBusy?'Saving…':'Save settings'}</button><div className="legal-links"><button onClick={()=>setActivePage('terms')}>Terms of Service</button><button onClick={()=>setActivePage('privacy')}>Privacy Policy</button></div><button className="account-pill" onClick={signOut} disabled={!user}>Sign out <LogOut size={14}/></button></section>}
+      {activePage==='settings' && <section className="account-page panel"><div className="eyebrow">PERSONALISE YOUR STUDIO</div><h1>Settings</h1><div className="settings-row"><div><b>Sound identity</b><p>Show your sound-wave badge on your profile when you have a paid plan.</p></div><button className={`toggle-pill ${soundEnabled?'on':''}`} onClick={()=>setSoundEnabled(v=>!v)}>{soundEnabled?'ON':'OFF'}</button></div><div className="field"><label>STUDIO THEME</label><div className="mood-grid"><button className={theme==='midnight'?'selected':''} onClick={()=>setTheme('midnight')}>Midnight</button><button className={theme==='aurora'?'selected':''} onClick={()=>setTheme('aurora')}>Aurora</button><button className={theme==='mono'?'selected':''} onClick={()=>setTheme('mono')}>Monochrome</button><button className={theme==='ocean'?'selected':''} onClick={()=>setTheme('ocean')}>Ocean glass</button><button className={theme==='whales'?'selected':''} onClick={()=>setTheme('whales')}>Whale glass</button><button className={theme==='deep'?'selected':''} onClick={()=>setTheme('deep')}>Abyss glass</button></div></div><div className="field"><label>AMBIENT SOUND</label><div className="mood-grid"><button className={ambience==='off'?'selected':''} onClick={()=>changeAmbience('off')}>Off</button><button className={ambience==='waves'?'selected':''} onClick={()=>changeAmbience('waves')}>Quiet ocean</button><button className={ambience==='whales'?'selected':''} onClick={()=>changeAmbience('whales')}>Humpback song</button><button className={ambience==='deep'?'selected':''} onClick={()=>changeAmbience('deep')}>Blue whale</button></div><p className="ambience-note">Real hydrophone recordings from NOAA. Select a sound to apply its glass theme, then press Listen. You can still choose a different theme above.</p><p className="ambience-note">Recording credits: <a href="https://www.fisheries.noaa.gov/national/science-data/sounds-ocean-environmental-and-anthropogenic" target="_blank" rel="noreferrer">NOAA Quiet Ocean</a> · <a href="https://www.fisheries.noaa.gov/national/science-data/sounds-ocean-mammals" target="_blank" rel="noreferrer">NOAA whale recordings</a></p></div><button className="generate-btn" disabled={!user||profileBusy} onClick={async()=>{if(!supabase||!user){setAuthOpen(true);return}setProfileBusy(true);const {error}=await supabase.from('profiles').upsert({id:user.id,sound_enabled:soundEnabled,theme},{onConflict:'id'});setProfileBusy(false);setNotice(error?error.message:'Settings saved.');}}>{profileBusy?'Saving…':'Save settings'}</button><div className="legal-links"><button onClick={()=>setActivePage('terms')}>Terms of Service</button><button onClick={()=>setActivePage('privacy')}>Privacy Policy</button></div><button className="account-pill" onClick={signOut} disabled={!user}>Sign out <LogOut size={14}/></button></section>}
       {activePage==='chat' && <section className="account-page panel voc-chat-page"><div className="eyebrow"><Bot size={14}/> VOC-ENGINE INTELLIGENCE</div><h1>Talk sound with VOC.</h1>{accountPlan==='free' && !isFounder?<div className="chat-lock"><ShieldCheck size={30}/><h2>Available with Echo and Sonar</h2><p>Get creative direction, genre ideas, arrangement suggestions and help shaping your next beat.</p><button className="generate-btn" onClick={()=>setNotice('Choose Echo at ₦1,800/month or Sonar at ₦3,000/month. Payment checkout is not connected yet.')}>Explore paid plans <ArrowUpRight size={15}/></button></div>:<div className="voc-chat-shell"><div className="chat-lock"><Bot size={27}/><h2>VOC Assistant</h2><p>Your music-production companion · {accountPlan.toUpperCase()} access</p></div><div className="voc-chat-messages">{chatMessages.length===0&&<p className="chat-empty">Ask VOC for genre ideas, beat prompts, arrangement suggestions or creative direction.</p>}{chatMessages.map(message=><div key={message.id} className={'voc-chat-message '+message.role}>{message.content}</div>)}{chatBusy&&<div className="voc-chat-message assistant">VOC is thinking…</div>}</div><form className="voc-chat-compose" onSubmit={sendVocMessage}><input value={chatInput} onChange={e=>setChatInput(e.target.value)} placeholder="Talk music with VOC…" maxLength={4000}/><button disabled={chatBusy||!chatInput.trim()}><Send size={16}/></button></form></div>}</section>}
       {activePage==='terms' && <section className="account-page panel legal-page"><div className="eyebrow">VOC-ENGINE · LEGAL</div><h1>Terms of Service</h1><p className="legal-updated">Effective date: 3 December 2026</p><h2>1. Using VOC-Engine</h2><p>VOC-Engine provides music-creation tools that help users analyse melody ideas and create instrumental arrangements. You must provide accurate account details and keep your sign-in credentials secure.</p><h2>2. Your content</h2><p>You retain rights to audio and creative material you upload, subject to rights held by other contributors. You confirm that you have permission to upload and process every sample you submit. Do not upload material that infringes another person's rights.</p><h2>3. Plans and usage</h2><p>Free includes 5 generation jobs per day. Echo includes 15 per day at a launch price of ₦1,800 per month. Sonar includes 50 per day at a launch price of ₦3,000 per month. Limits and pricing may change with notice. Paid features require an active subscription.</p><h2>4. Acceptable use</h2><p>Do not misuse the service, attempt to bypass usage limits, interfere with the platform, or use generated content in unlawful ways.</p><h2>5. Availability</h2><p>AI-generated results can vary and may not reproduce an uploaded melody exactly. We may update, suspend or discontinue features as the service develops.</p><h2>6. Contact</h2><p>For account or service questions, contact the VOC-Engine team through the official project contact channel.</p><button className="account-pill" onClick={()=>setActivePage('settings')}>Back to settings</button></section>}
       {activePage==='privacy' && <section className="account-page panel legal-page"><div className="eyebrow">VOC-ENGINE · LEGAL</div><h1>Privacy Policy</h1><p className="legal-updated">Effective date: 3 December 2026</p><h2>1. Information we process</h2><p>We process account details such as email address and display name, profile preferences, project metadata, uploaded audio, generated tracks, and service-usage records.</p><h2>2. How information is used</h2><p>Information is used to authenticate accounts, save projects, provide music-generation features, enforce plan limits, support paid subscriptions, and maintain platform security.</p><h2>3. Audio and AI providers</h2><p>When you request a feature that uses an external AI provider, the relevant audio or prompt data may be sent to that provider to perform the requested operation. Do not upload private or sensitive recordings unless you are comfortable with that processing.</p><h2>4. Storage and security</h2><p>VOC-Engine uses Supabase infrastructure for authentication, database records and private audio storage. We apply access controls, but no online service can guarantee absolute security.</p><h2>5. Your choices</h2><p>You can update profile information and preferences in Settings. You may request account or data deletion through the service contact channel.</p><h2>6. Changes</h2><p>This policy may be updated as features and legal requirements evolve. The effective date above will be revised when material changes are made.</p><button className="account-pill" onClick={()=>setActivePage('settings')}>Back to settings</button></section>}
