@@ -130,6 +130,9 @@ export default function App() {
   const [arrangement, setArrangement] = useState<{ id: string; data: Arrangement } | null>(null)
   const [arrangementBusy, setArrangementBusy] = useState(false)
   const [aceBusy, setAceBusy] = useState(false)
+  const [promptBeatBusy, setPromptBeatBusy] = useState(false)
+  const [promptBeatStage, setPromptBeatStage] = useState('')
+  const [promptBeatTrack, setPromptBeatTrack] = useState<{ audioUrl: string; title: string; durationSeconds: number } | null>(null)
   const [aceStage, setAceStage] = useState('')
   const [activeMusicProvider, setActiveMusicProvider] = useState<'ace'|'mureka'>('ace')
   const [aceTrack, setAceTrack] = useState<{ audioUrl: string; title: string; durationSeconds: number } | null>(null)
@@ -430,6 +433,50 @@ export default function App() {
     } finally { setTranscribing(false) }
   }
 
+
+
+  async function generateBeatFromPrompt() {
+    if (!supabase || !user) { setAuthMode('signin'); setAuthOpen(true); setNotice('Sign in to generate and save beats.'); return }
+    if (!activeProjectId) { setNotice('Save this project first, then generate your beat.'); return }
+    const prompt = direction.trim()
+    if (!prompt) { setNotice('Add a creative direction for your beat before generating.'); return }
+    setPromptBeatBusy(true); setPromptBeatTrack(null); setPromptBeatStage('Starting your beat')
+    try {
+      const { data: started, error: startError } = await supabase.functions.invoke('voc-ace-generate', {
+        body: { action: 'start_prompt', projectId: activeProjectId, prompt, genre, mood, durationSec: beatLength },
+      })
+      if (startError) throw startError
+      if (!started?.generationId) throw new Error(started?.error || 'Could not start beat generation.')
+      const generationId = String(started.generationId)
+      const deadline = Date.now() + 15 * 60 * 1000
+      let completed = false
+      while (Date.now() < deadline) {
+        await new Promise(resolve => window.setTimeout(resolve, 5000))
+        setPromptBeatStage('Composing your instrumental…')
+        const { data: status, error: statusError } = await supabase.functions.invoke('voc-ace-generate', {
+          body: { action: 'status', generationId },
+        })
+        if (statusError) throw statusError
+        if (status?.status === 'failed') throw new Error(status.error || 'Beat generation failed.')
+        if (status?.status === 'completed' && status?.track?.audioUrl) {
+          setPromptBeatTrack({
+            audioUrl: status.track.audioUrl,
+            title: title.trim() || `${genre} ${mood} beat`,
+            durationSeconds: Number(status.track.durationSeconds) || beatLength,
+          })
+          completed = true
+          break
+        }
+      }
+      if (!completed) throw new Error('Your beat is taking longer than expected. Check My Library shortly; the generation job has been saved.')
+      setUsageRefreshKey(value => value + 1)
+      setPromptBeatStage('Complete')
+      setNotice('Your beat is ready and saved to your project. Play it or download the MP3.')
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : 'Could not generate your beat.')
+      setPromptBeatStage('')
+    } finally { setPromptBeatBusy(false) }
+  }
 
   async function buildInstrumentalArrangement() {
     if (!supabase || !user || !transcription || !transcription.reviewed_at || !activeProjectId || !audioInputId) {
@@ -809,8 +856,9 @@ export default function App() {
             <div className="selection-summary"><span><Disc3 size={15}/> {genre}</span><span><Sparkles size={14}/> {mood}</span></div>
           </section>
         </div>
-        <section className="bottom-panel"><div className="bottom-copy"><div className="step">03</div><div><h2>Save your project</h2><p>{user ? 'Store your settings and melody in your private library.' : 'Sign in to securely save your melody and project settings.'}</p></div></div><div className="bottom-actions"><button className="generate-btn" onClick={saveProject} disabled={saving}>{saving ? 'Saving…' : activeProjectId ? 'Save changes' : 'Save project'}</button><button className="generate-btn" onClick={runTranscription} disabled={transcribing || !activeProjectId || !audioInputId}>{transcribing ? 'Analysing melody…' : 'Analyse melody' } <AudioLines size={17}/></button></div></section>
+        <section className="bottom-panel"><div className="bottom-copy"><div className="step">03</div><div><h2>Save your project</h2><p>{user ? 'Store your settings and melody in your private library.' : 'Sign in to securely save your melody and project settings.'}</p></div></div><div className="bottom-actions"><button className="generate-btn" onClick={saveProject} disabled={saving}>{saving ? 'Saving…' : activeProjectId ? 'Save changes' : 'Save project'}</button><button className="generate-btn" onClick={generateBeatFromPrompt} disabled={promptBeatBusy || !activeProjectId || !direction.trim()}>{promptBeatBusy ? (promptBeatStage || 'Generating beat…') : 'Generate beat from prompt'} <WandSparkles size={17}/></button><button className="generate-btn" onClick={runTranscription} disabled={transcribing || !activeProjectId || !audioInputId}>{transcribing ? 'Analysing melody…' : 'Analyse melody' } <AudioLines size={17}/></button></div></section>
         {transcription && <section className="panel analysis-result"><div className="panel-heading"><div className="step">03</div><div><h2>Melody analysed</h2><p>{transcription.notes.length} detected events · ready for your confirmation</p></div><span className="required">{transcription.reviewed_at ? 'CONFIRMED' : 'READY'}</span></div><p className="pipeline-note">VOC-Engine keeps the detected melody as the lead and builds the accompaniment around its estimated key and harmony. No pitch tables are shown.</p>{!transcription.reviewed_at ? <button className="generate-btn" onClick={async()=>{if(!supabase||!user)return;setSavingReview(true);try{const reviewedAt=new Date().toISOString();const {error}=await supabase.from('melody_transcriptions').update({reviewed_at:reviewedAt,status:'completed'}).eq('id',transcription.id).eq('user_id',user.id);if(error)throw error;setTranscription(current=>current?{...current,reviewed_at:reviewedAt,status:'completed'}:current);setNotice('Melody confirmed. Build your instrumental when ready.')}catch(error){setNotice(error instanceof Error?error.message:'Could not confirm the melody.')}finally{setSavingReview(false)}}} disabled={savingReview}>{savingReview?'Confirming…':'Use detected melody'}</button> : <button className="generate-btn" onClick={buildInstrumentalArrangement} disabled={aceBusy}>{aceBusy ? (aceStage || 'Generating with ACE…') : 'Generate with ACE Music'} <WandSparkles size={16}/></button>}</section>}
+        {promptBeatTrack && <section className="panel analysis-result"><div className="panel-heading"><div className="step">04</div><div><h2>Your generated beat is ready</h2><p>{promptBeatTrack.title} · {Math.round(promptBeatTrack.durationSeconds)} seconds · MP3</p></div><span className="required">SAVED</span></div><audio controls preload="metadata" src={promptBeatTrack.audioUrl} style={{ width: '100%', margin: '12px 0' }} /><a className="generate-btn" href={promptBeatTrack.audioUrl} download="voc-engine-generated-beat.mp3" target="_blank" rel="noreferrer">Download beat <ArrowUpRight size={16}/></a></section>}
         {aceTrack && <section className="panel analysis-result"><div className="panel-heading"><div className="step">04</div><div><h2>ACE instrumental ready</h2><p>{aceTrack.title} · {Math.round(aceTrack.durationSeconds)} seconds · MP3</p></div><span className="required">COMPLETED</span></div><audio controls preload="metadata" src={aceTrack.audioUrl} style={{ width: '100%', margin: '12px 0' }} /><a className="generate-btn" href={aceTrack.audioUrl} download="voc-engine-ace-instrumental.mp3" target="_blank" rel="noreferrer">Download instrumental <ArrowUpRight size={16}/></a></section>}
 
         
