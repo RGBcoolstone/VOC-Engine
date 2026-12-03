@@ -535,7 +535,6 @@ export default function App() {
       {showPremiumAd && <div className="premium-ad-backdrop" role="dialog" aria-modal="true" aria-labelledby="premium-ad-title" onClick={()=>setShowPremiumAd(false)}><div className="premium-ad" onClick={event=>event.stopPropagation()}><button className="premium-ad-close" aria-label="Close Premium offer" onClick={()=>setShowPremiumAd(false)}><X size={18}/></button><div className="premium-ad-kicker"><Sparkles size={14}/> VOC-ENGINE PREMIUM</div><h2 id="premium-ad-title">Your ideas deserve more room.</h2><p>Get up to 50 successful generations every day for ₦1,800 per month. More creator tools are on the way.</p><div className="premium-ad-price">₦1,800 <small>/ month</small></div><button className="landing-primary" onClick={()=>{setShowPremiumAd(false);enterStudio()}}>Explore plans</button><small>Premium checkout is being prepared. No payment will be taken yet.</small></div></div>}
     </main>
   </div> : <div className="app-shell">
-    <InstallBanner/>
     <aside className="sidebar">
       <a className="brand" href="#" onClick={e=>{e.preventDefault();returnToLanding()}} aria-label="Return to VOC-Engine landing page"><span className="brand-mark"><AudioLines size={21}/></span><span>VOC<span className="brand-accent">.</span>ENGINE</span></a>
       <div className="side-label">WORKSPACE</div>
@@ -553,6 +552,7 @@ export default function App() {
       </div>
     </aside>
     <main className="main">
+      <InstallBanner/>
       <header className="topbar"><div className="breadcrumb">Workspace <span>/</span> <b>{libraryOpen ? 'My Library' : 'Create'}</b></div><div className="top-actions"><button className="account-pill" onClick={returnToLanding}><ArrowUpRight size={14}/> Landing page</button><span className="status"><i/> STUDIO PREVIEW</span>{user ? <button className="account-pill" onClick={signOut}>{user.email} · Sign out</button> : <button className="account-pill" onClick={()=>{setAuthMode('signin');setAuthOpen(true)}}>Sign in <LogIn size={14}/></button>}<button className="icon-btn" aria-label="Help"><CircleHelp size={18}/></button></div></header>
       <section className={`content ${accountPlan!=='free'?'premium-motion':''} studio-theme-${theme}`}>
         {activePage==='studio' && <>
