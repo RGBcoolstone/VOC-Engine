@@ -33,12 +33,10 @@ async function getModel(onProgress: (value: number) => void) {
   if (!modelPromise) {
     modelPromise = (async () => {
       try {
-        try {
-          const webglReady = await tf.setBackend('webgl')
-          if (!webglReady) await tf.setBackend('cpu')
-        } catch {
-          await tf.setBackend('cpu')
-        }
+        // Basic Pitch's TensorFlow.js WebGL kernels can fail to compile
+        // fragment shaders on some Android/mobile GPUs and browser drivers.
+        // Use the CPU backend for reliable cross-device transcription.
+        await tf.setBackend('cpu')
         await tf.ready()
         const model = new BasicPitch(MODEL_URL)
         // Force the network request here so a failed download is reported
