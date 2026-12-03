@@ -78,6 +78,15 @@ export default function App() {
   const [savedAssets,setSavedAssets]=useState<{id:string;kind:string;prompt:string;content:string|null;storage_path:string|null;created_at:string}[]>([])
   const [profileBusy, setProfileBusy] = useState(false)
   const isFounder = user?.app_metadata?.role === 'founder'
+  const passwordRules = [
+    { label: 'At least 10 characters', passed: password.length >= 10 },
+    { label: 'One uppercase letter', passed: /[A-Z]/.test(password) },
+    { label: 'One lowercase letter', passed: /[a-z]/.test(password) },
+    { label: 'One number', passed: /[0-9]/.test(password) },
+    { label: 'One symbol', passed: /[^A-Za-z0-9]/.test(password) },
+  ]
+  const passwordScore = passwordRules.filter(rule => rule.passed).length
+  const passwordIsStrong = passwordScore === passwordRules.length
   const [creativePrompt, setCreativePrompt] = useState('')
   const [creativeResult, setCreativeResult] = useState('')
   const [creativeBusy, setCreativeBusy] = useState(false)
