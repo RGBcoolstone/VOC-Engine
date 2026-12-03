@@ -270,6 +270,7 @@ export default function App() {
   async function handleAuth(event: FormEvent) {
     event.preventDefault()
     if (!supabase) return setNotice('Supabase is not configured in this deployment.')
+    if (authMode === 'signup' && !passwordIsStrong) { setNotice('Choose a stronger password by completing all five password checks.'); return }
     setAuthBusy(true); setNotice('')
     try {
       if (authMode === 'signup') {
@@ -452,7 +453,11 @@ export default function App() {
   function enterStudio() {
     if (landingLeaving) return
     setLandingLeaving(true)
-    window.setTimeout(() => { setShowLanding(false); setLandingLeaving(false) }, 420)
+    window.setTimeout(() => {
+      setShowLanding(false)
+      setLandingLeaving(false)
+      if (!window.localStorage.getItem('voc-studio-guide-complete')) { setTutorialStep(0); setTutorialOpen(true) }
+    }, 420)
   }
 
   function returnToLanding() {
