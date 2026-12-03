@@ -218,9 +218,10 @@ export default function App() {
   }
 
   useEffect(() => {
-    if (!supabase) return
-    supabase.auth.getSession().then(async ({ data }) => { if(data.session){const {data:refreshed}=await supabase.auth.refreshSession();setUser(refreshed.session?.user ?? data.session.user)}else setUser(null) })
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+    const client = supabase
+    if (!client) return
+    client.auth.getSession().then(async ({ data }) => { if(data.session){const {data:refreshed}=await client.auth.refreshSession();setUser(refreshed.session?.user ?? data.session.user)}else setUser(null) })
+    const { data: listener } = client.auth.onAuthStateChange((_event, session) => {
       setUser(session?.user ?? null)
     })
     return () => listener.subscription.unsubscribe()
