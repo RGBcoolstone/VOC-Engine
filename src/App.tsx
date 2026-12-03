@@ -187,6 +187,11 @@ export default function App() {
     mediaStreamRef.current?.getTracks().forEach(track => track.stop())
   }, [])
 
+  useEffect(() => () => {
+    ambienceContextRef.current?.pause()
+    ambienceContextRef.current = null
+  }, [])
+
   async function startRecording() {
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
       setNotice('Microphone recording is not supported here. Try an up-to-date browser over HTTPS.')
@@ -633,7 +638,7 @@ export default function App() {
     setNotice(error ? error.message : 'You have signed out.')
   }
 
-  return showLanding ? <div className={`landing-page${landingLeaving ? " landing-page-exit" : ""}`}>
+  return showLanding ? <div className={`landing-page theme-${theme}${landingLeaving ? " landing-page-exit" : ""}`}>
     <div className="ambience-dock" aria-label="Ambient sound controls"><select aria-label="Choose ambient sound" value={ambience} onChange={e=>changeAmbience(e.target.value as 'off'|'waves'|'whales'|'deep')}><option value="off">Sound off</option><option value="waves">Quiet ocean</option><option value="whales">Humpback whale song</option><option value="deep">Blue whale calls</option></select><button type="button" onClick={()=>ambiencePlaying?stopAmbience():void startAmbience()} aria-label={ambiencePlaying?'Stop ambience':'Play ambience'} title={ambiencePlaying?'Stop ambience':'Play ambience'}><Volume2 size={16}/><span>{ambiencePlaying?'Pause':'Listen'}</span></button></div>
     <InstallBanner/>
     <header className="landing-nav">
