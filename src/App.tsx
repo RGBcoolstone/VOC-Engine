@@ -107,6 +107,7 @@ export default function App() {
   const [arrangementBusy, setArrangementBusy] = useState(false)
   const [aceBusy, setAceBusy] = useState(false)
   const [aceStage, setAceStage] = useState('')
+  const [activeMusicProvider, setActiveMusicProvider] = useState<'ace'|'mureka'>('ace')
   const [aceTrack, setAceTrack] = useState<{ audioUrl: string; title: string; durationSeconds: number } | null>(null)
   const [usageRefreshKey, setUsageRefreshKey] = useState(0)
   const [libraryOpen, setLibraryOpen] = useState(false)
@@ -390,7 +391,8 @@ export default function App() {
     }
     setAceBusy(true)
     setAceTrack(null)
-    setAceStage('Uploading your melody')
+    setActiveMusicProvider('ace')
+    setAceStage('Uploading your melody with ACE')
     setNotice('Connecting to ACE Music. Your original melody remains saved in your project.')
     try {
       const { data: started, error: startError } = await supabase.functions.invoke('voc-ace-generate', {
@@ -407,6 +409,7 @@ export default function App() {
       if (startError) throw startError
       if (!started?.generationId) throw new Error(started?.error || 'ACE did not create a generation job.')
       const generationId = started.generationId as string
+      if (started.provider === 'mureka') { setActiveMusicProvider('mureka'); setAceStage('ACE unavailable · Mureka backup started') }
       const deadline = Date.now() + 15 * 60 * 1000
       let completed = false
       while (Date.now() < deadline) {
@@ -416,8 +419,9 @@ export default function App() {
         })
         if (statusError) throw statusError
         if (status?.status === 'failed') throw new Error(status.error || 'ACE generation failed.')
-        if (status?.stage === 'generating') setAceStage('Creating your instrumental')
-        else setAceStage('Analysing your melody')
+        if (status?.provider === 'mureka') { setActiveMusicProvider('mureka'); setAceStage('Mureka backup · Creating reference-inspired instrumental') }
+        else if (status?.stage === 'generating') setAceStage('ACE · Creating your instrumental')
+        else setAceStage('ACE · Analysing your melody')
         if (status?.status === 'completed' && status?.track?.audioUrl) {
           setAceTrack({
             audioUrl: status.track.audioUrl,
@@ -431,7 +435,7 @@ export default function App() {
       if (!completed) throw new Error('ACE is still processing this request. Open your project library later to check its generation status.')
       setUsageRefreshKey(value => value + 1)
       setAceStage('Complete')
-      setNotice('Your ACE instrumental is ready. Play it below or download the MP3.')
+      setNotice(activeMusicProvider === 'mureka' ? 'Your Mureka backup instrumental is ready. Melody similarity is not guaranteed. Play it below or download the MP3.' : 'Your ACE instrumental is ready. Play it below or download the MP3.')
     } catch (error) {
       setNotice(error instanceof Error ? error.message : 'Could not generate your ACE instrumental.')
       setAceStage('')
