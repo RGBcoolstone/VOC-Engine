@@ -1238,3 +1238,12 @@ textarea{resize:vertical}
  .landing-nav-actions .landing-nav-signin,.landing-nav-actions .landing-nav-signup{min-height:32px;padding:0 9px}
  .sound-nav-controls select{max-width:88px}
 }
+
+
+/* Acoustic-guitar glass: muted cedar and honey highlights. */
+.theme-guitar{--accent:#e8bd83;--accent-strong:#c18a52;--glow:rgba(218,164,104,.18)}
+.theme-guitar .main,.landing-page.theme-guitar{background:radial-gradient(ellipse at 76% 0%,rgba(184,128,75,.20),transparent 46%),linear-gradient(145deg,#1b1715,#151319 58%,#0d0d14)}
+.theme-guitar .panel,.theme-guitar .library-panel,.theme-guitar .topbar,.theme-guitar .sidebar,.landing-page.theme-guitar .landing-demo-window,.landing-page.theme-guitar .visual-card{border-color:rgba(232,189,131,.25);background:linear-gradient(145deg,rgba(255,244,226,.10),rgba(255,255,255,.035));box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 18px 48px rgba(5,4,18,.22);backdrop-filter:blur(23px) saturate(145%)}
+.theme-guitar .nav-item.active{background:linear-gradient(110deg,rgba(153,103,58,.42),rgba(104,76,58,.34));color:#ffebd2}
+.theme-guitar .generate-btn,.theme-guitar .sound-nav-controls button{background:linear-gradient(120deg,#b47b4d,#80634f)}
+.theme-guitar .sound-nav-controls{border-color:rgba(232,189,131,.32);box-shadow:0 5px 22px rgba(18,12,34,.22),inset 0 1px 0 rgba(255,255,255,.2)}
