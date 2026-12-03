@@ -494,7 +494,7 @@ export default function App() {
       <a className="brand" href="#" onClick={e=>e.preventDefault()}><span className="brand-mark"><AudioLines size={21}/></span><span>VOC<span className="brand-accent">.</span>ENGINE</span></a>
       <nav><a href="#how-it-works">How it works</a><a href="#features">Features</a></nav>
       <div className="landing-nav-actions">
-        {!user && <><button className="landing-nav-signin" onClick={()=>{setAuthMode('signin');setAuthOpen(true)}}>Sign in</button><button className="landing-nav-signup" onClick={()=>{setAuthMode('signup');setAuthOpen(true)}}>Sign up</button></>}
+        {!user && <><button className="landing-nav-signin" onClick={()=>{setAuthMode('signin');setShowLanding(false);setAuthOpen(true)}}>Sign in</button><button className="landing-nav-signup" onClick={()=>{setAuthMode('signup');setShowLanding(false);setAuthOpen(true)}}>Sign up</button></>}
         <button className="landing-nav-cta" onClick={enterStudio}>Open studio</button>
       </div>
     </header>
