@@ -1198,3 +1198,18 @@ textarea{resize:vertical}
 }
 
 .landing-page.theme-ocean{background:radial-gradient(ellipse at 78% 0%,rgba(24,147,178,.24),transparent 45%),linear-gradient(145deg,#071b2a,#091523 58%,#080d19)}
+
+
+/* Piano glass: warm, quiet liquid-glass treatment for the studio soundtrack. */
+.theme-piano{--accent:#d9b7ff;--accent-strong:#a887dc;--glow:rgba(190,155,255,.2)}
+.theme-piano .main,.landing-page.theme-piano{background:radial-gradient(ellipse at 76% 0%,rgba(165,130,219,.2),transparent 46%),linear-gradient(145deg,#171426,#10101d 58%,#0b0d18)}
+.theme-piano .panel,.theme-piano .library-panel,.theme-piano .topbar,.theme-piano .sidebar,
+.landing-page.theme-piano .landing-demo-window,.landing-page.theme-piano .visual-card{
+  border-color:rgba(208,184,255,.24);
+  background:linear-gradient(145deg,rgba(255,255,255,.105),rgba(255,255,255,.035));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 18px 48px rgba(5,4,18,.2);
+  backdrop-filter:blur(22px) saturate(145%);
+}
+.theme-piano .nav-item.active{background:linear-gradient(110deg,rgba(129,94,176,.42),rgba(83,73,139,.38));color:#f0e4ff}
+.theme-piano .generate-btn,.theme-piano .ambience-dock button{background:linear-gradient(120deg,#9a78c8,#5c70b8)}
+.theme-piano .ambience-dock{box-shadow:0 14px 42px rgba(18,12,34,.48),inset 0 1px 0 rgba(255,255,255,.38)}
