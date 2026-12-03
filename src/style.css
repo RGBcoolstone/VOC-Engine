@@ -679,3 +679,38 @@ html,body,#root{min-width:320px;width:100%}.app-shell{width:100%;min-width:0}
 .password-visibility-toggle{position:absolute;right:9px;top:50%;transform:translateY(-50%);width:32px;height:32px;display:grid;place-items:center;border:0;border-radius:6px;background:transparent;color:#858895;cursor:pointer}
 .password-visibility-toggle:hover{background:#ffffff0c;color:#f1edf5}
 .password-visibility-toggle:focus-visible{outline:2px solid #a76ce0;outline-offset:1px}
+
+
+/* VOC Creative Suite, founder identity and contact */
+.creative-page{max-width:860px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+.creative-page>h1{font-size:clamp(28px,4vw,40px);letter-spacing:-1.4px;margin:0}
+.creative-page>p{color:#999baa;font-size:13px;line-height:1.7;margin:0 0 8px}
+.creative-page label{display:block;color:#999baa;font-size:9px;letter-spacing:1.2px;font-weight:800}
+.creative-page textarea,.creative-page input{display:block;width:100%;margin-top:9px}
+.creative-page .generate-btn{align-self:flex-start;min-width:190px}
+.creative-output{border:1px solid #34313f;border-radius:12px;background:#0b0d13;padding:16px;margin-top:8px}
+.output-toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;color:#f4f2f7;font-size:12px}
+.creative-output pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;color:#d8d8e2;font-size:13px;line-height:1.8;margin:18px 0 0}
+.generated-cover{display:block;width:min(100%,520px);aspect-ratio:1;object-fit:cover;border-radius:10px;margin:14px auto}
+.feature-gate{color:#d99bdc!important;border:1px solid #49304e;border-radius:9px;padding:12px}
+.contact-form{display:grid;gap:15px}
+.contact-form label{display:block}
+.contact-form input,.contact-form textarea{width:100%;margin-top:8px}
+.contact-form .generate-btn{justify-self:start}
+.profile-hero{position:relative}
+.profile-hero:after{content:attr(data-founder);position:absolute}
+.profile-founder-tag{display:inline-flex;align-items:center;gap:6px;border:1px solid #b77ce8;color:#e2b7ff;background:#5c2b7a22;border-radius:999px;padding:5px 9px;font-size:9px;letter-spacing:1px;font-weight:800}
+.landing-feature-carousel{position:relative;overflow:hidden;border:1px solid #393043;border-radius:18px;background:radial-gradient(ellipse at 80% 10%,#6c2c8044,transparent 50%),linear-gradient(135deg,#17121f,#0d101a);padding:clamp(22px,4vw,42px);min-height:280px;display:grid;grid-template-columns:1fr minmax(220px,.85fr);align-items:center;gap:24px}
+.landing-feature-carousel h2{font-size:clamp(25px,3vw,38px);line-height:1.1;letter-spacing:-1.3px;margin:12px 0}
+.landing-feature-carousel p{color:#a6a2b3;line-height:1.7;font-size:12px;max-width:460px}
+.landing-demo-window{border:1px solid #494052;border-radius:14px;background:#0a0c12;padding:16px;min-height:160px;box-shadow:0 20px 70px #0007;animation:demo-float 5s ease-in-out infinite}
+.landing-demo-window b{font-size:11px}
+.landing-demo-line{height:8px;border-radius:8px;background:linear-gradient(90deg,#a45ae0,#f34e83);margin:12px 0;animation:demo-shimmer 2.8s linear infinite}
+.landing-demo-line:nth-child(3){width:76%}.landing-demo-line:nth-child(4){width:55%}
+.landing-demo-cover{width:100%;aspect-ratio:1.6;border-radius:9px;background:linear-gradient(130deg,#17172a,#873d71 50%,#f17d67);margin-top:12px;display:grid;place-items:center;font-size:30px}
+.landing-feature-controls{display:flex;gap:8px;align-items:center;margin-top:18px}
+.landing-feature-controls button{border:1px solid #454052;background:#181521;color:#d8d3df;border-radius:999px;padding:8px 12px;font-size:10px}
+.landing-feature-controls button[aria-current=true]{background:#8b3e92;color:white;border-color:#b75ab8}
+@keyframes demo-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+@keyframes demo-shimmer{0%{filter:brightness(.8)}50%{filter:brightness(1.4)}100%{filter:brightness(.8)}}
+@media(max-width:680px){.landing-feature-carousel{grid-template-columns:1fr}.landing-demo-window{min-height:140px}.creative-page{padding:17px}.output-toolbar{align-items:flex-start;flex-direction:column}}
