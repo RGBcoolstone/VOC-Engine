@@ -1611,3 +1611,63 @@ textarea{resize:vertical}
 @media (prefers-reduced-motion: reduce) {
   .mobile-bottom-nav *, .landing-page * { animation-duration:.01ms!important; animation-iteration-count:1!important; scroll-behavior:auto!important; }
 }
+
+
+/* Artist profile dashboard refresh */
+.profile-dashboard{width:min(100%,1080px)!important;max-width:1080px!important;margin:0 auto 36px!important;padding:clamp(20px,3vw,34px)!important;background:radial-gradient(ellipse at 85% 0%,rgba(149,70,177,.13),transparent 42%),linear-gradient(145deg,#15151f,#101118)!important;border:1px solid #302b3b!important;border-radius:20px!important;box-shadow:0 24px 80px #0003}
+.profile-heading-row{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;margin-bottom:24px}
+.profile-heading-row h1{font-size:clamp(28px,4vw,40px)!important;line-height:1.05;letter-spacing:-1.5px;margin:8px 0 7px!important}
+.profile-subtitle{margin:0;color:#9695a5;font-size:12px;line-height:1.6}
+.profile-plan-chip{flex:0 0 auto;padding:8px 12px;border:1px solid #8652a2;border-radius:999px;background:#69378b24;color:#e5b6ff;font-size:9px;font-weight:900;letter-spacing:1px}
+.profile-dashboard .profile-hero{display:flex;align-items:center;gap:18px;padding:22px;border:1px solid #3a3447;border-radius:16px;background:linear-gradient(110deg,#211b2b,#151722 70%);margin:0 0 18px}
+.profile-dashboard .profile-large-avatar{flex:0 0 72px;width:72px;height:72px;border:1px solid #bb80d7;border-radius:21px;box-shadow:0 0 32px #a64edc32;font-size:28px}
+.profile-identity-copy{min-width:0}
+.profile-identity-copy h2{font-size:20px!important;letter-spacing:-.4px;margin:0 0 5px!important}
+.profile-identity-copy>p{font-size:11px!important;color:#999aaa!important;margin:0 0 10px!important;overflow-wrap:anywhere}
+.profile-badge-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.profile-badge-row .plan-badge{margin:0}
+.profile-stat-grid{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 0 30px}
+.profile-stat-card{position:relative;display:grid;grid-template-columns:38px 1fr;grid-template-rows:auto auto;align-items:center;column-gap:12px;min-width:0;padding:16px;border:1px solid #302d3b;border-radius:14px;background:linear-gradient(145deg,#1b1a26,#13141c)}
+.profile-stat-icon{grid-row:1/3;width:38px;height:38px;display:grid;place-items:center;border-radius:12px;background:#a64edc20;color:#d59be9}
+.profile-stat-card strong{font-size:clamp(17px,2.2vw,23px);line-height:1.1;overflow-wrap:anywhere}
+.profile-stat-card small{margin-top:5px;color:#8e8d9d;font-size:8px;font-weight:850;letter-spacing:1px}
+.profile-section-heading{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin:28px 0 13px}
+.profile-section-heading h2{font-size:19px;letter-spacing:-.5px;margin:5px 0 0}
+.profile-section-heading>span{color:#89899a;font-size:10px}
+.profile-edit-card,.profile-account-card{padding:20px;border:1px solid #302d3b;border-radius:15px;background:#11121a}
+.profile-edit-card label{display:block;margin:0 0 17px;color:#a6a3b2;font-size:9px;font-weight:850;letter-spacing:1.1px}
+.profile-edit-card input,.profile-edit-card textarea{display:block;width:100%;box-sizing:border-box;margin-top:8px;padding:13px 14px;border:1px solid #383645;border-radius:10px;background:#0b0d14;color:#f4f2f8;font:inherit;font-size:13px;line-height:1.55;outline:none;transition:border-color .18s,box-shadow .18s}
+.profile-edit-card textarea{min-height:112px;resize:vertical}
+.profile-edit-card input:focus,.profile-edit-card textarea:focus{border-color:#a65ac8;box-shadow:0 0 0 3px #a65ac822}
+.profile-edit-card input::placeholder,.profile-edit-card textarea::placeholder{color:#666677}
+.profile-form-footer{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
+.profile-form-footer>small{color:#777889;font-size:10px}
+.profile-form-footer .generate-btn{margin:0!important;min-width:160px}
+.profile-account-card{padding:4px 18px}
+.profile-info-row{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:15px 0;border-bottom:1px solid #ffffff12}
+.profile-info-row>span{display:flex;align-items:center;gap:9px;color:#999aaa;font-size:11px}
+.profile-info-row>span svg{color:#c18bdb}
+.profile-info-row>strong{max-width:65%;text-align:right;color:#e5e3ec;font-size:11px;overflow-wrap:anywhere}
+.profile-settings-link{display:flex;align-items:center;gap:8px;margin:13px 0 12px;padding:9px 0;border:0;background:none;color:#dba6ee;font-size:11px;font-weight:750;cursor:pointer}
+.profile-vault{margin-top:30px}
+.profile-asset-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.profile-vault-card{min-width:0;padding:16px;border:1px solid #343041;border-radius:14px;background:linear-gradient(145deg,#1b1924,#12131b);transition:transform .18s,border-color .18s}
+.profile-vault-card:hover{transform:translateY(-2px);border-color:#805394}
+.profile-vault-icon{width:36px;height:36px;display:grid;place-items:center;border-radius:11px;background:#a64edc20;color:#d7a0eb;margin-bottom:12px}
+.profile-vault-title{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.profile-vault-title b{font-size:12px;color:#eeeaf4}
+.profile-vault-title small{font-size:9px;color:#8e8c9c;white-space:nowrap}
+.profile-vault-card p{margin:9px 0 0;color:#9998a8;font-size:10px;line-height:1.65;overflow-wrap:anywhere}
+@media(max-width:720px){
+ .profile-dashboard{padding:17px!important;border-radius:14px}
+ .profile-heading-row{align-items:flex-start}
+ .profile-plan-chip{font-size:8px;padding:7px 9px}
+ .profile-dashboard .profile-hero{padding:16px;gap:13px}
+ .profile-dashboard .profile-large-avatar{width:58px;height:58px;flex-basis:58px;border-radius:17px}
+ .profile-identity-copy h2{font-size:16px!important}
+ .profile-stat-grid{grid-template-columns:1fr!important;gap:9px}
+ .profile-stat-card{padding:13px}
+ .profile-asset-grid{grid-template-columns:1fr!important}
+ .profile-info-row{align-items:flex-start;flex-direction:column;gap:7px}
+ .profile-info-row>strong{max-width:100%;text-align:left}
+}
