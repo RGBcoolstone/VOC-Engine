@@ -785,6 +785,45 @@ export default function App() {
         <div className="landing-steps"><article><b>01</b><div className="landing-step-icon"><Upload size={20}/></div><h3>Bring your melody</h3><p>Upload an audio idea or record a melody directly in the studio.</p></article><article><b>02</b><div className="landing-step-icon"><SlidersHorizontal size={20}/></div><h3>Shape your sound</h3><p>Choose a genre, mood and creative direction for your instrumental.</p></article><article><b>03</b><div className="landing-step-icon"><Disc3 size={20}/></div><h3>Build your library</h3><p>Save your ideas and keep your music projects organised in one place.</p></article></div>
       </section>
       <section className="landing-feature-band" id="features"><div><span>MADE FOR YOUR PROCESS</span><h2>Your idea leads.<br/>Your style follows.</h2></div><p>From trap and Afrobeats to R&B, drill and beyond, VOC-Engine turns melody ideas into structured instrumental arrangements you can preview, shape and export.</p><button onClick={enterStudio}>Enter the studio</button></section>
+      <section className="why-premium" id="why-premium" aria-labelledby="why-premium-title">
+        <div className="why-premium-heading">
+          <div className="landing-section-label">MORE ROOM FOR YOUR SOUND</div>
+          <h2 id="why-premium-title">Why go <em>Premium?</em></h2>
+          <p>When the ideas start flowing, your workspace should keep up.</p>
+        </div>
+        <div className="why-premium-grid">
+          <article className="why-premium-card">
+            <div className="why-premium-icon"><Sparkles size={20}/></div>
+            <span className="why-premium-number">01 / CREATE MORE</span>
+            <h3>More generations. More possibilities.</h3>
+            <p>Move from 5 daily successful generations on Free to 15 with Echo or 50 with Sonar.</p>
+            <div className="why-premium-meter"><i style={{width:'30%'}}/><i style={{width:'100%'}}/></div>
+            <small>FREE 5 · ECHO 15 · SONAR 50</small>
+          </article>
+          <article className="why-premium-card">
+            <div className="why-premium-icon"><Disc3 size={20}/></div>
+            <span className="why-premium-number">02 / FIND YOUR SOUND</span>
+            <h3>Explore a wider sound palette.</h3>
+            <p>Unlock an expanded genre collection and explore more directions for your next instrumental.</p>
+            <div className="why-premium-tags"><span>Afrobeats</span><span>R&B</span><span>Drill</span><span>Trap</span><span>More</span></div>
+          </article>
+          <article className="why-premium-card">
+            <div className="why-premium-icon"><Bot size={20}/></div>
+            <span className="why-premium-number">03 / CREATE WITH VOC</span>
+            <h3>A creative partner in your corner.</h3>
+            <p>Get access to VOC Assistant for songwriting ideas, hooks, arrangement direction and production guidance.</p>
+            <div className="why-premium-chat"><i/> “Let's shape that idea into a song.”</div>
+          </article>
+          <article className="why-premium-card">
+            <div className="why-premium-icon"><WandSparkles size={20}/></div>
+            <span className="why-premium-number">04 / MAKE IT YOURS</span>
+            <h3>Let your artist identity stand out.</h3>
+            <p>Show your Premium Sound profile badge. Sonar members also get the Aurora studio interface.</p>
+            <div className="why-premium-profile"><span>V</span><b>YOUR ARTIST PROFILE</b><i>PREMIUM SOUND</i></div>
+          </article>
+        </div>
+        <div className="why-premium-bottom"><span>Start free. Upgrade when you're ready.</span><button onClick={()=>document.getElementById('plans')?.scrollIntoView({behavior:'smooth',block:'start'})}>Compare plans <ArrowUpRight size={15}/></button></div>
+      </section>
       <section className="plan-showcase" id="plans">
         <div className="landing-section-label">CHOOSE YOUR CREATIVE SPACE</div><h2>Free to start. <em>More with Premium.</em></h2>
         <p className="plan-showcase-intro">Start creating at no cost, then upgrade when your workflow needs more room.</p>
