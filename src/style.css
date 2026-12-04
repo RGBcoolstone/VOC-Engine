@@ -1536,3 +1536,18 @@ textarea{resize:vertical}
     padding-bottom: 0 !important;
   }
 }
+
+
+/* Tablet-first bottom navigation: consistent five-slot bar with measured safe-area spacing. */
+@media (max-width: 1400px) {
+  .app-shell { display:block!important; width:100%!important; min-height:100dvh!important; padding-bottom:calc(84px + env(safe-area-inset-bottom))!important; }
+  .sidebar { box-sizing:border-box!important; position:fixed!important; inset:auto 0 0 0!important; display:block!important; width:100%!important; max-width:100%!important; height:calc(82px + env(safe-area-inset-bottom))!important; min-height:0!important; margin:0!important; padding:7px max(12px,env(safe-area-inset-right)) calc(7px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))!important; overflow:visible!important; border:0!important; border-top:1px solid #342b43!important; background:rgba(10,10,16,.98)!important; -webkit-backdrop-filter:blur(24px)!important; backdrop-filter:blur(24px)!important; z-index:99999!important; box-shadow:0 -12px 34px #0006!important; }
+  .sidebar>.brand,.sidebar>.side-label,.sidebar>.nav-item,.sidebar>.nav-group,.sidebar>.side-bottom { display:none!important; }
+  .sidebar>.mobile-nav { box-sizing:border-box!important; display:grid!important; position:relative!important; width:100%!important; max-width:none!important; height:64px!important; min-height:0!important; grid-template-columns:repeat(5,minmax(0,1fr))!important; grid-template-rows:1fr!important; align-items:stretch!important; justify-items:stretch!important; gap:4px!important; margin:0!important; padding:0!important; overflow:visible!important; }
+  .sidebar>.mobile-nav>button { box-sizing:border-box!important; display:flex!important; position:relative!important; width:100%!important; min-width:0!important; max-width:none!important; height:60px!important; min-height:0!important; flex:initial!important; flex-direction:column!important; align-items:center!important; justify-content:center!important; gap:5px!important; margin:0!important; padding:5px 2px!important; border:0!important; border-radius:12px!important; background:transparent!important; color:#aaa1bb!important; font-size:10px!important; line-height:1!important; font-weight:750!important; white-space:nowrap!important; overflow:visible!important; }
+  .sidebar>.mobile-nav>button svg { display:block!important; flex:0 0 21px!important; width:21px!important; height:21px!important; min-width:21px!important; min-height:21px!important; }
+  .sidebar>.mobile-nav>button span { display:block!important; width:100%!important; max-width:100%!important; overflow:hidden!important; text-overflow:ellipsis!important; text-align:center!important; line-height:1.1!important; font-size:10px!important; }
+  .sidebar>.mobile-nav>button.active { color:#e2c8ff!important; background:#a77bff20!important; box-shadow:inset 0 0 0 1px #b58bff30!important; }
+  .sidebar>.mobile-nav>.mobile-nav-sheet { position:absolute!important; left:8px!important; right:8px!important; bottom:calc(100% + 10px)!important; z-index:100000!important; display:grid!important; height:auto!important; grid-template-columns:1fr!important; }
+  .main { display:block!important; width:100%!important; max-width:100%!important; min-width:0!important; padding-bottom:0!important; }
+}
