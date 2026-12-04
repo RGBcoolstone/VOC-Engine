@@ -479,7 +479,7 @@ export default function App() {
       const deadline = Date.now() + 15 * 60 * 1000
       let completed = false
       while (Date.now() < deadline) {
-        await new Promise(resolve => window.setTimeout(resolve, 5000))
+        await new Promise(resolve => window.setTimeout(resolve, 10000))
         setPromptBeatStage('Composing your instrumental…')
         const { data: status, error: statusError } = await supabase.functions.invoke('voc-ace-generate', {
           body: { action: 'status', generationId },
@@ -536,7 +536,7 @@ export default function App() {
       const deadline = Date.now() + 15 * 60 * 1000
       let completed = false
       while (Date.now() < deadline) {
-        await new Promise(resolve => window.setTimeout(resolve, 5000))
+        await new Promise(resolve => window.setTimeout(resolve, 10000))
         const { data: status, error: statusError } = await supabase.functions.invoke('voc-ace-generate', {
           body: { action: 'status', generationId },
         })
