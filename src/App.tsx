@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useRef, useState } from 'react'
-import { AudioLines, ArrowUpRight, ChevronDown, CircleHelp, Clock3, Disc3, FileAudio2, Library, LogIn, LogOut, Mic, SlidersHorizontal, Sparkles, Trash2, Upload, WandSparkles, X, UserRound, Settings, Bot, Volume2, ShieldCheck, Send, Eye, EyeOff } from 'lucide-react'
+import { AudioLines, ArrowUpRight, ChevronDown, CircleHelp, Home, Menu, Clock3, Disc3, FileAudio2, Library, LogIn, LogOut, Mic, SlidersHorizontal, Sparkles, Trash2, Upload, WandSparkles, X, UserRound, Settings, Bot, Volume2, ShieldCheck, Send, Eye, EyeOff } from 'lucide-react'
 import type { User } from '@supabase/supabase-js'
 import { supabase } from './lib/supabase'
 import type { TranscriptionResult } from './lib/transcription'
@@ -79,6 +79,7 @@ export default function App() {
   const [user, setUser] = useState<User | null>(null)
   const [memberStats, setMemberStats] = useState<{ total_users: number; premium_users: number } | null>(null)
   const [activePage, setActivePage] = useState<'studio'|'beatlab'|'library'|'profile'|'settings'|'chat'|'music'|'lyrics'|'artwork'|'contact'|'terms'|'privacy'>('studio')
+  const [mobileMenu, setMobileMenu] = useState<'create'|'more'|null>(null)
   const [musicCollection, setMusicCollection] = useState<MusicCollection>('rap')
   const [accountPlan, setAccountPlan] = useState<'free'|'echo'|'sonar'>('free')
   const [profileName, setProfileName] = useState('')
@@ -873,14 +874,36 @@ export default function App() {
       <a className="brand" href="#" onClick={e=>{e.preventDefault();returnToLanding()}} aria-label="Return to VOC-Engine landing page"><span className="brand-mark"><AudioLines size={21}/></span><span>VOC<span className="brand-accent">.</span>ENGINE</span></a>
       <div className="side-label">WORKSPACE</div>
       <a className={`nav-item ${activePage==='studio'?'active':''}`} onClick={()=>setActivePage('studio')}><WandSparkles size={17}/> Create <span className="nav-dot"/></a>
-      <a className={`nav-item ${activePage==='beatlab'?'active':''}`} onClick={()=>setActivePage('beatlab')}><AudioLines size={17}/> Beat Lab <span className="soon">NEW</span></a>
-       <a className={`nav-item ${activePage==='artwork'?'active':''}`} onClick={()=>setActivePage('artwork')}><Sparkles size={17}/> Cover Art <span className="soon">NEW</span></a>
-      <a className={`nav-item ${activePage==='library' ? 'active' : ''}`} onClick={() => setActivePage('library')}><Library size={17}/> My Library <span className="library-count">{projects.length || ''}</span></a>
       <a className={`nav-item ${activePage==='music'?'active':''}`} onClick={()=>setActivePage('music')}><Disc3 size={17}/> Music <span className="soon">PLAY</span></a>
+      <a className={`nav-item ${activePage==='library'?'active':''}`} onClick={()=>setActivePage('library')}><Library size={17}/> My Library <span className="library-count">{projects.length || ''}</span></a>
+      <details className="nav-group" open={activePage==='beatlab'||activePage==='artwork'}>
+        <summary><Sparkles size={17}/> Creative Tools <ChevronDown size={14}/></summary>
+        <a className={`nav-item nav-subitem ${activePage==='beatlab'?'active':''}`} onClick={()=>setActivePage('beatlab')}><AudioLines size={17}/> Beat Lab <span className="soon">NEW</span></a>
+        <a className={`nav-item nav-subitem ${activePage==='artwork'?'active':''}`} onClick={()=>setActivePage('artwork')}><Sparkles size={17}/> Cover Art <span className="soon">NEW</span></a>
+      </details>
+      <div className="side-label nav-account-label">ACCOUNT</div>
+      <a className={`nav-item ${activePage==='chat'?'active':''}`} onClick={()=>setActivePage('chat')}><Bot size={17}/> VOC Assistant <span className="soon">{isFounder?'FOUNDER':accountPlan==='free'?'PRO':'AI'}</span></a>
       <a className={`nav-item ${activePage==='profile'?'active':''}`} onClick={()=>setActivePage('profile')}><UserRound size={17}/> Profile</a>
       <a className={`nav-item ${activePage==='settings'?'active':''}`} onClick={()=>setActivePage('settings')}><Settings size={17}/> Settings</a>
-      <a className={`nav-item ${activePage==='chat'?'active':''}`} onClick={()=>setActivePage('chat')}><Bot size={17}/> VOC Chat <span className="soon">{isFounder?'FOUNDER':accountPlan==='free'?'PRO':'AI'}</span></a>
-      
+      <div className="mobile-nav">
+        <button className={activePage==='studio'?'active':''} onClick={()=>{setMobileMenu(null);setActivePage('studio')}} aria-label="Home"><Home size={19}/><span>Home</span></button>
+        <button className={activePage==='music'?'active':''} onClick={()=>{setMobileMenu(null);setActivePage('music')}} aria-label="Music"><Disc3 size={19}/><span>Music</span></button>
+        <button className={mobileMenu==='create'?'active':''} onClick={()=>setMobileMenu(mobileMenu==='create'?null:'create')} aria-label="Create tools" aria-expanded={mobileMenu==='create'}><WandSparkles size={19}/><span>Create</span></button>
+        <button className={mobileMenu==='more'?'active':''} onClick={()=>setMobileMenu(mobileMenu==='more'?null:'more')} aria-label="More" aria-expanded={mobileMenu==='more'}><Menu size={19}/><span>More</span></button>
+        {mobileMenu && <div className="mobile-nav-sheet">
+          <div className="mobile-nav-sheet-head"><b>{mobileMenu==='create'?'CREATIVE TOOLS':'MORE'}</b><button onClick={()=>setMobileMenu(null)} aria-label="Close menu"><X size={17}/></button></div>
+          {mobileMenu==='create' ? <>
+            <button onClick={()=>{setActivePage('studio');setMobileMenu(null)}}><WandSparkles size={17}/> Create a track</button>
+            <button onClick={()=>{setActivePage('beatlab');setMobileMenu(null)}}><AudioLines size={17}/> Beat Lab</button>
+            <button onClick={()=>{setActivePage('artwork');setMobileMenu(null)}}><Sparkles size={17}/> Cover Art</button>
+          </> : <>
+            <button onClick={()=>{setActivePage('library');setMobileMenu(null)}}><Library size={17}/> My Library</button>
+            <button onClick={()=>{setActivePage('chat');setMobileMenu(null)}}><Bot size={17}/> VOC Assistant</button>
+            <button onClick={()=>{setActivePage('profile');setMobileMenu(null)}}><UserRound size={17}/> Profile</button>
+            <button onClick={()=>{setActivePage('settings');setMobileMenu(null)}}><Settings size={17}/> Settings</button>
+          </>}
+        </div>}
+      </div>
       <div className="side-bottom">
         <div className="upgrade-card"><div className="upgrade-icon"><Sparkles size={16}/></div><b>Make something<br/>that sounds like you.</b><p>Your melody is the starting point.</p><div className="mini-wave">{Array.from({length:24},(_,i)=><i key={i} style={{height:`${8+(i*13)%25}px`}}/>)}</div></div>
         
