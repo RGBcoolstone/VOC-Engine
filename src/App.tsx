@@ -270,10 +270,11 @@ export default function App() {
   }
 
   useEffect(() => {
-    if (!supabase) return
+    const client = supabase
+    if (!client) return
     let active = true
     const loadMemberStats = async () => {
-      const { data, error } = await supabase.rpc('get_public_member_stats')
+      const { data, error } = await client.rpc('get_public_member_stats')
       if (!error && active && data?.[0]) {
         setMemberStats({ total_users: Number(data[0].total_users), premium_users: Number(data[0].premium_users) })
       }
