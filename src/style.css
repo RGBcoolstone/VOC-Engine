@@ -1724,3 +1724,53 @@ textarea{resize:vertical}
   .landing-float-card.float-card-art b{font-size:8px}
   .landing-float-card.float-card-art small{font-size:7px}
 }
+
+
+/* Workspace page motion system */
+.content.page-enter > * {
+  animation: workspace-page-enter .62s cubic-bezier(.2,.75,.25,1) both;
+}
+.content.page-enter > *:nth-child(2) { animation-delay: .045s; }
+.content.page-enter > *:nth-child(3) { animation-delay: .09s; }
+.content.page-enter > *:nth-child(4) { animation-delay: .135s; }
+.content.page-enter > *:nth-child(5) { animation-delay: .18s; }
+@keyframes workspace-page-enter {
+  from { opacity: 0; transform: translate3d(0,18px,0) scale(.992); filter: blur(5px); }
+  to { opacity: 1; transform: translate3d(0,0,0) scale(1); filter: blur(0); }
+}
+.content .panel,
+.content .music-player-card,
+.content .project-row,
+.content .profile-stat-card,
+.content .profile-vault-card,
+.content .settings-row,
+.content .plan-showcase-card {
+  transition: transform .24s ease, border-color .24s ease, box-shadow .24s ease, background-color .24s ease;
+}
+.content .panel:hover,
+.content .music-player-card:hover,
+.content .profile-stat-card:hover,
+.content .profile-vault-card:hover,
+.content .plan-showcase-card:hover {
+  transform: translateY(-3px);
+  border-color: #76529b;
+  box-shadow: 0 16px 42px #0005, 0 0 22px #9e5cff12;
+}
+.content button,
+.content a,
+.mobile-bottom-nav > button {
+  transition: transform .18s ease, filter .18s ease, border-color .18s ease, background-color .18s ease;
+}
+.content button:hover:not(:disabled) { filter: brightness(1.12); }
+.content button:active:not(:disabled) { transform: scale(.975); }
+.content :is(input,textarea,select):focus-visible {
+  outline: 2px solid #b78aff99;
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .content.page-enter > * { animation: none!important; }
+  .content .panel, .content .music-player-card, .content .project-row,
+  .content .profile-stat-card, .content .profile-vault-card,
+  .content .settings-row, .content .plan-showcase-card,
+  .content button, .content a { transition: none!important; }
+}
