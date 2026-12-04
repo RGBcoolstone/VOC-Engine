@@ -1423,3 +1423,116 @@ textarea{resize:vertical}
   .mobile-nav-sheet{position:absolute!important;left:8px!important;right:8px!important;bottom:calc(100% + 10px)!important;z-index:10000!important}
   .main{width:100%!important;min-width:0!important;padding-bottom:0!important}
 }
+
+
+/* Final portrait-tablet navigation override.
+   Do not depend on pointer detection: Android tablets can report it inconsistently. */
+@media (orientation: portrait) and (max-width: 1200px) {
+  .app-shell {
+    display: block !important;
+    width: 100% !important;
+    min-height: 100dvh !important;
+    padding-bottom: calc(82px + env(safe-area-inset-bottom)) !important;
+  }
+  .sidebar {
+    position: fixed !important;
+    inset: auto 0 0 0 !important;
+    display: block !important;
+    flex-direction: initial !important;
+    width: 100vw !important;
+    max-width: 100vw !important;
+    height: calc(76px + env(safe-area-inset-bottom)) !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 6px max(8px, env(safe-area-inset-left)) calc(6px + env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-right)) !important;
+    overflow: visible !important;
+    border: 0 !important;
+    border-top: 1px solid #30263e !important;
+    background: rgba(10,10,16,.98) !important;
+    -webkit-backdrop-filter: blur(24px) !important;
+    backdrop-filter: blur(24px) !important;
+    z-index: 99999 !important;
+    box-shadow: 0 -12px 34px #0006 !important;
+  }
+  .sidebar > .brand,
+  .sidebar > .side-label,
+  .sidebar > .nav-item,
+  .sidebar > .nav-group,
+  .sidebar > .side-bottom {
+    display: none !important;
+  }
+  .sidebar > .mobile-nav {
+    display: grid !important;
+    position: relative !important;
+    width: 100% !important;
+    max-width: none !important;
+    height: 62px !important;
+    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+    grid-template-rows: 1fr !important;
+    align-items: center !important;
+    justify-items: stretch !important;
+    gap: 4px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+  .sidebar > .mobile-nav > button {
+    display: flex !important;
+    position: relative !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    height: 54px !important;
+    flex: initial !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 5px !important;
+    margin: 0 !important;
+    padding: 4px 1px !important;
+    border: 0 !important;
+    border-radius: 11px !important;
+    background: transparent !important;
+    color: #aaa1bb !important;
+    font-size: 10px !important;
+    line-height: 1 !important;
+    font-weight: 750 !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+  }
+  .sidebar > .mobile-nav > button svg {
+    display: block !important;
+    flex: 0 0 20px !important;
+    width: 20px !important;
+    height: 20px !important;
+  }
+  .sidebar > .mobile-nav > button span {
+    display: block !important;
+    max-width: 100% !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    line-height: 1 !important;
+  }
+  .sidebar > .mobile-nav > button.active {
+    color: #e2c8ff !important;
+    background: #a77bff20 !important;
+    box-shadow: inset 0 0 0 1px #b58bff30 !important;
+  }
+  .sidebar > .mobile-nav > .mobile-nav-sheet {
+    position: absolute !important;
+    left: 8px !important;
+    right: 8px !important;
+    bottom: calc(100% + 10px) !important;
+    z-index: 100000 !important;
+    display: grid !important;
+    height: auto !important;
+    grid-template-columns: 1fr !important;
+  }
+  .main {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    padding-bottom: 0 !important;
+  }
+}
