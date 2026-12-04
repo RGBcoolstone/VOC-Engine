@@ -4,6 +4,7 @@ import type { User } from '@supabase/supabase-js'
 import { supabase } from './lib/supabase'
 import type { TranscriptionResult } from './lib/transcription'
 import ArrangementStudio from './components/ArrangementStudio'
+import BeatLab from './components/BeatLab'
 import AudioTrimmer from './components/AudioTrimmer'
 import PlanUsagePanel from './components/PlanUsagePanel'
 import InstallBanner from './components/InstallBanner'
@@ -76,7 +77,7 @@ export default function App() {
   const recordingChunksRef = useRef<Blob[]>([])
   const [notice, setNotice] = useState('')
   const [user, setUser] = useState<User | null>(null)
-  const [activePage, setActivePage] = useState<'studio'|'library'|'profile'|'settings'|'chat'|'music'|'lyrics'|'artwork'|'contact'|'terms'|'privacy'>('studio')
+  const [activePage, setActivePage] = useState<'studio'|'beatlab'|'library'|'profile'|'settings'|'chat'|'music'|'lyrics'|'artwork'|'contact'|'terms'|'privacy'>('studio')
   const [musicCollection, setMusicCollection] = useState<MusicCollection>('rap')
   const [accountPlan, setAccountPlan] = useState<'free'|'echo'|'sonar'>('free')
   const [profileName, setProfileName] = useState('')
@@ -803,6 +804,7 @@ export default function App() {
       <a className="brand" href="#" onClick={e=>{e.preventDefault();returnToLanding()}} aria-label="Return to VOC-Engine landing page"><span className="brand-mark"><AudioLines size={21}/></span><span>VOC<span className="brand-accent">.</span>ENGINE</span></a>
       <div className="side-label">WORKSPACE</div>
       <a className={`nav-item ${activePage==='studio'?'active':''}`} onClick={()=>setActivePage('studio')}><WandSparkles size={17}/> Create <span className="nav-dot"/></a>
+      <a className={`nav-item ${activePage==='beatlab'?'active':''}`} onClick={()=>setActivePage('beatlab')}><AudioLines size={17}/> Beat Lab <span className="soon">NEW</span></a>
       <a className={`nav-item ${activePage==='library' ? 'active' : ''}`} onClick={() => setActivePage('library')}><Library size={17}/> My Library <span className="library-count">{projects.length || ''}</span></a>
       <a className={`nav-item ${activePage==='music'?'active':''}`} onClick={()=>setActivePage('music')}><Disc3 size={17}/> Music <span className="soon">PLAY</span></a>
       <a className={`nav-item ${activePage==='profile'?'active':''}`} onClick={()=>setActivePage('profile')}><UserRound size={17}/> Profile</a>
@@ -821,6 +823,7 @@ export default function App() {
       <header className="topbar"><div className="breadcrumb">Workspace <span>/</span> <b>{activePage==='library' ? 'My Library' : activePage==='studio' ? 'Create' : activePage[0].toUpperCase()+activePage.slice(1)}</b></div><div className="top-actions">
         <div className="sound-nav-controls" aria-label="Ambient sound controls"><select aria-label="Choose ambient sound" value={ambience} onChange={e=>changeAmbience(e.target.value as 'off'|'piano'|'guitar')}><option value="off">Sound off</option><option value="piano">Slow piano</option><option value="guitar">Guitar-style ambience</option></select><button type="button" onClick={()=>ambiencePlaying?stopAmbience():void startAmbience()} aria-label={ambiencePlaying?'Stop ambience':'Play ambience'} title={ambiencePlaying?'Stop ambience':'Play ambience'}><Volume2 size={16}/><span>{ambiencePlaying?'Pause':'Listen'}</span></button></div><button className="account-pill" onClick={returnToLanding}>Home</button><span className="status"><i/> STUDIO PREVIEW</span>{user ? <button className="account-pill" onClick={signOut}>{user.email} · Sign out</button> : <button className="account-pill" onClick={()=>{setAuthMode('signin');setAuthOpen(true)}}>Sign in <LogIn size={14}/></button>}<button className="icon-btn" aria-label="Open studio guide" title="How to use VOC-Engine" onClick={()=>{setTutorialStep(0);setTutorialOpen(true)}}><CircleHelp size={18}/></button></div></header>
       <section className={`content ${accountPlan!=='free'?'premium-motion':''} studio-theme-${theme}`}>
+        {activePage==='beatlab' && <BeatLab/>}
         {activePage==='music' && <section className="music-hub">
           <div className="music-heading"><div><div className="eyebrow">VOC LISTENING ROOM</div><h1>Music, without leaving the studio.</h1><p>Explore Spotify playlists while you build your next sound. Choose a lane and press play.</p></div><span className="music-provider"><Disc3 size={16}/> POWERED BY SPOTIFY</span></div>
           <div className="music-tabs" role="group" aria-label="Choose a music collection">
