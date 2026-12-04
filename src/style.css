@@ -1671,3 +1671,13 @@ textarea{resize:vertical}
  .profile-info-row{align-items:flex-start;flex-direction:column;gap:7px}
  .profile-info-row>strong{max-width:100%;text-align:left}
 }
+
+
+/* Landing hero: live-feeling animated sound progression */
+.landing-visual .waveform{position:relative;isolation:isolate;overflow:hidden;gap:clamp(2px,.42vw,5px);padding:8px 2px}
+.landing-visual .waveform i{position:relative;z-index:1;flex:1 1 0;width:auto;max-width:7px;min-height:7px;transform:scaleY(.35);transform-origin:center;animation-name:landing-sound-pulse;animation-timing-function:cubic-bezier(.42,0,.58,1);animation-iteration-count:infinite;animation-direction:alternate;will-change:transform,opacity;opacity:.76}
+.landing-visual .waveform::after{content:"";position:absolute;z-index:2;top:5%;bottom:5%;left:-12%;width:18%;pointer-events:none;background:linear-gradient(90deg,transparent,#ffffff25,transparent);filter:blur(5px);animation:wave-scan 4.8s linear infinite}
+@keyframes landing-sound-pulse{0%{transform:scaleY(.24);opacity:.55;filter:saturate(.8)}45%{transform:scaleY(.72);opacity:.9}100%{transform:scaleY(1.16);opacity:1;filter:saturate(1.35)}}
+@keyframes wave-scan{0%{left:-18%}100%{left:110%}}
+@media(max-width:560px){.landing-visual .waveform{gap:2px}.landing-visual .waveform i{max-width:5px}}
+@media(prefers-reduced-motion:reduce){.landing-visual .waveform i,.landing-visual .waveform::after{animation:none!important;transform:none!important;opacity:.85}}
