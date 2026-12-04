@@ -425,6 +425,7 @@ export default function App() {
 
   async function runTranscription() {
     if (!supabase || !user) { setAuthOpen(true); setAuthMode('signin'); setNotice('Sign in to transcribe and save your melody notes.'); return }
+    if (promptBeatBusy || aceBusy) { setNotice('Finish the current beat generation before analysing a melody.'); return }
     if (!activeProjectId || !audioInputId) { setNotice('Save a project with an uploaded melody first.'); return }
     setTranscribing(true); setTranscription(null)
     setNotice('Loading the transcription model. The first run may take a little longer…')
@@ -464,6 +465,7 @@ export default function App() {
     if (!activeProjectId) { setNotice('Save this project first, then generate your beat.'); return }
     const prompt = direction.trim()
     if (!prompt) { setNotice('Add a creative direction for your beat before generating.'); return }
+    if (transcribing || aceBusy) { setNotice('Finish the melody workflow before starting prompt-to-beat generation.'); return }
     setPromptBeatBusy(true); setPromptBeatTrack(null); setPromptBeatStage('Starting your beat')
     try {
       const { data: started, error: startError } = await supabase.functions.invoke('voc-ace-generate', {
@@ -507,6 +509,7 @@ export default function App() {
   }
 
   async function buildInstrumentalArrangement() {
+    if (promptBeatBusy || transcribing) { setNotice('Finish the current workflow before building the melody arrangement.'); return }
     if (!supabase || !user || !transcription || !transcription.reviewed_at || !activeProjectId || !audioInputId) {
       setNotice('Save and confirm a melody before generating your ACE instrumental.')
       return
@@ -885,7 +888,15 @@ export default function App() {
       <a className={`nav-item ${activePage==='chat'?'active':''}`} onClick={()=>setActivePage('chat')}><Bot size={17}/> VOC Assistant <span className="soon">{isFounder?'FOUNDER':accountPlan==='free'?'PRO':'AI'}</span></a>
       <a className={`nav-item ${activePage==='profile'?'active':''}`} onClick={()=>setActivePage('profile')}><UserRound size={17}/> Profile</a>
       <a className={`nav-item ${activePage==='settings'?'active':''}`} onClick={()=>setActivePage('settings')}><Settings size={17}/> Settings</a>
-      <nav className="mobile-nav" aria-label="Main navigation">
+
+      <div className="side-bottom">
+        <div className="upgrade-card"><div className="upgrade-icon"><Sparkles size={16}/></div><b>Make something<br/>that sounds like you.</b><p>Your melody is the starting point.</p><div className="mini-wave">{Array.from({length:24},(_,i)=><i key={i} style={{height:`${8+(i*13)%25}px`}}/>)}</div></div>
+        
+        
+        <div className="profile"><div className={`avatar ${accountPlan!=='free'?'sound-avatar':''}`}>{user ? (user.email?.[0]?.toUpperCase() || 'A') : 'V'}{accountPlan!=='free' && <Volume2 size={11}/>}</div><div><b>{profileName || user?.user_metadata?.display_name || user?.email || 'Guest session'}</b><small>{user ? (accountPlan==='sonar'?'SONAR MEMBER':accountPlan==='echo'?'ECHO MEMBER':'Free member') : 'Sign in to save projects'}</small></div>{user ? <button className="profile-action" onClick={signOut} aria-label="Sign out"><LogOut size={15}/></button> : <button className="profile-action" onClick={()=>{setAuthMode('signup');setAuthOpen(true)}} aria-label="Sign in"><LogIn size={15}/></button>}</div>
+      </div>
+    </aside>
+      <nav className="mobile-bottom-nav" aria-label="Main navigation">
         <button className={activePage==='studio'?'active':''} onClick={()=>{setMobileMenu(null);setActivePage('studio')}} aria-label="Create"><WandSparkles size={20}/><span>Create</span></button>
         <button className={activePage==='music'?'active':''} onClick={()=>{setMobileMenu(null);setActivePage('music')}} aria-label="Music"><Disc3 size={20}/><span>Music</span></button>
         <button className={activePage==='beatlab'?'active':''} onClick={()=>{setMobileMenu(null);setActivePage('beatlab')}} aria-label="Beat Lab"><AudioLines size={20}/><span>Beat Lab</span></button>
@@ -899,13 +910,6 @@ export default function App() {
           <button onClick={()=>{setActivePage('settings');setMobileMenu(null)}}><Settings size={17}/> Settings</button>
         </div>}
       </nav>
-      <div className="side-bottom">
-        <div className="upgrade-card"><div className="upgrade-icon"><Sparkles size={16}/></div><b>Make something<br/>that sounds like you.</b><p>Your melody is the starting point.</p><div className="mini-wave">{Array.from({length:24},(_,i)=><i key={i} style={{height:`${8+(i*13)%25}px`}}/>)}</div></div>
-        
-        
-        <div className="profile"><div className={`avatar ${accountPlan!=='free'?'sound-avatar':''}`}>{user ? (user.email?.[0]?.toUpperCase() || 'A') : 'V'}{accountPlan!=='free' && <Volume2 size={11}/>}</div><div><b>{profileName || user?.user_metadata?.display_name || user?.email || 'Guest session'}</b><small>{user ? (accountPlan==='sonar'?'SONAR MEMBER':accountPlan==='echo'?'ECHO MEMBER':'Free member') : 'Sign in to save projects'}</small></div>{user ? <button className="profile-action" onClick={signOut} aria-label="Sign out"><LogOut size={15}/></button> : <button className="profile-action" onClick={()=>{setAuthMode('signup');setAuthOpen(true)}} aria-label="Sign in"><LogIn size={15}/></button>}</div>
-      </div>
-    </aside>
     <main className="main">
       <InstallBanner/>
       <header className="topbar"><div className="breadcrumb">Workspace <span>/</span> <b>{activePage==='library' ? 'My Library' : activePage==='studio' ? 'Create' : activePage[0].toUpperCase()+activePage.slice(1)}</b></div><div className="top-actions">
@@ -951,8 +955,8 @@ export default function App() {
             <div className="selection-summary"><span><Disc3 size={15}/> {genre}</span><span><Sparkles size={14}/> {mood}</span></div>
           </section>
         </div>
-        <section className="bottom-panel"><div className="bottom-copy"><div className="step">03</div><div><h2>Save your project</h2><p>{user ? 'Store your settings and melody in your private library.' : 'Sign in to securely save your melody and project settings.'}</p></div></div><div className="bottom-actions"><button className="generate-btn" onClick={saveProject} disabled={saving}>{saving ? 'Saving…' : activeProjectId ? 'Save changes' : 'Save project'}</button><button className="generate-btn" onClick={generateBeatFromPrompt} disabled={promptBeatBusy || !activeProjectId || !direction.trim()}>{promptBeatBusy ? (promptBeatStage || 'Generating beat…') : 'Generate beat from prompt'} <WandSparkles size={17}/></button><button className="generate-btn" onClick={runTranscription} disabled={transcribing || !activeProjectId || !audioInputId}>{transcribing ? 'Analysing melody…' : 'Analyse melody' } <AudioLines size={17}/></button></div></section>
-        {transcription && <section className="panel analysis-result"><div className="panel-heading"><div className="step">03</div><div><h2>Melody analysed</h2><p>{transcription.notes.length} detected events · ready for your confirmation</p></div><span className="required">{transcription.reviewed_at ? 'CONFIRMED' : 'READY'}</span></div><p className="pipeline-note">VOC-Engine keeps the detected melody as the lead and builds the accompaniment around its estimated key and harmony. No pitch tables are shown.</p>{!transcription.reviewed_at ? <button className="generate-btn" onClick={async()=>{if(!supabase||!user)return;setSavingReview(true);try{const reviewedAt=new Date().toISOString();const {error}=await supabase.from('melody_transcriptions').update({reviewed_at:reviewedAt,status:'completed'}).eq('id',transcription.id).eq('user_id',user.id);if(error)throw error;setTranscription(current=>current?{...current,reviewed_at:reviewedAt,status:'completed'}:current);setNotice('Melody confirmed. Build your instrumental when ready.')}catch(error){setNotice(error instanceof Error?error.message:'Could not confirm the melody.')}finally{setSavingReview(false)}}} disabled={savingReview}>{savingReview?'Confirming…':'Use detected melody'}</button> : <button className="generate-btn" onClick={buildInstrumentalArrangement} disabled={aceBusy}>{aceBusy ? (aceStage || 'Generating with ACE…') : 'Generate with ACE Music'} <WandSparkles size={16}/></button>}</section>}
+        <section className="bottom-panel"><div className="bottom-copy"><div className="step">03</div><div><h2>Save your project</h2><p>{user ? 'Store your settings and melody in your private library.' : 'Sign in to securely save your melody and project settings.'}</p></div></div><div className="bottom-actions"><button className="generate-btn" onClick={saveProject} disabled={saving}>{saving ? 'Saving…' : activeProjectId ? 'Save changes' : 'Save project'}</button><button className="generate-btn" onClick={generateBeatFromPrompt} disabled={promptBeatBusy || transcribing || aceBusy || !activeProjectId || !direction.trim()}>{promptBeatBusy ? (promptBeatStage || 'Generating beat…') : 'Generate beat from prompt'} <WandSparkles size={17}/></button><button className="generate-btn" onClick={runTranscription} disabled={transcribing || promptBeatBusy || aceBusy || !activeProjectId || !audioInputId}>{transcribing ? 'Analysing melody…' : 'Analyse melody' } <AudioLines size={17}/></button></div></section>
+        {transcription && <section className="panel analysis-result"><div className="panel-heading"><div className="step">03</div><div><h2>Melody analysed</h2><p>{transcription.notes.length} detected events · ready for your confirmation</p></div><span className="required">{transcription.reviewed_at ? 'CONFIRMED' : 'READY'}</span></div><p className="pipeline-note">VOC-Engine keeps the detected melody as the lead and builds the accompaniment around its estimated key and harmony. No pitch tables are shown.</p>{!transcription.reviewed_at ? <button className="generate-btn" onClick={async()=>{if(!supabase||!user)return;setSavingReview(true);try{const reviewedAt=new Date().toISOString();const {error}=await supabase.from('melody_transcriptions').update({reviewed_at:reviewedAt,status:'completed'}).eq('id',transcription.id).eq('user_id',user.id);if(error)throw error;setTranscription(current=>current?{...current,reviewed_at:reviewedAt,status:'completed'}:current);setNotice('Melody confirmed. Build your instrumental when ready.')}catch(error){setNotice(error instanceof Error?error.message:'Could not confirm the melody.')}finally{setSavingReview(false)}}} disabled={savingReview}>{savingReview?'Confirming…':'Use detected melody'}</button> : <button className="generate-btn" onClick={buildInstrumentalArrangement} disabled={aceBusy || promptBeatBusy || transcribing}>{aceBusy ? (aceStage || 'Generating with ACE…') : 'Generate with ACE Music'} <WandSparkles size={16}/></button>}</section>}
         {promptBeatTrack && <section className="panel analysis-result"><div className="panel-heading"><div className="step">04</div><div><h2>Your generated beat is ready</h2><p>{promptBeatTrack.title} · {Math.round(promptBeatTrack.durationSeconds)} seconds · MP3</p></div><span className="required">SAVED</span></div><audio controls preload="metadata" src={promptBeatTrack.audioUrl} style={{ width: '100%', margin: '12px 0' }} /><a className="generate-btn" href={promptBeatTrack.audioUrl} download="voc-engine-generated-beat.mp3" target="_blank" rel="noreferrer">Download beat <ArrowUpRight size={16}/></a></section>}
         {aceTrack && <section className="panel analysis-result"><div className="panel-heading"><div className="step">04</div><div><h2>ACE instrumental ready</h2><p>{aceTrack.title} · {Math.round(aceTrack.durationSeconds)} seconds · MP3</p></div><span className="required">COMPLETED</span></div><audio controls preload="metadata" src={aceTrack.audioUrl} style={{ width: '100%', margin: '12px 0' }} /><a className="generate-btn" href={aceTrack.audioUrl} download="voc-engine-ace-instrumental.mp3" target="_blank" rel="noreferrer">Download instrumental <ArrowUpRight size={16}/></a></section>}
 
