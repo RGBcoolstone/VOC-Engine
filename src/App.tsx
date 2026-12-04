@@ -885,25 +885,20 @@ export default function App() {
       <a className={`nav-item ${activePage==='chat'?'active':''}`} onClick={()=>setActivePage('chat')}><Bot size={17}/> VOC Assistant <span className="soon">{isFounder?'FOUNDER':accountPlan==='free'?'PRO':'AI'}</span></a>
       <a className={`nav-item ${activePage==='profile'?'active':''}`} onClick={()=>setActivePage('profile')}><UserRound size={17}/> Profile</a>
       <a className={`nav-item ${activePage==='settings'?'active':''}`} onClick={()=>setActivePage('settings')}><Settings size={17}/> Settings</a>
-      <div className="mobile-nav">
-        <button className={activePage==='studio'?'active':''} onClick={()=>{setMobileMenu(null);setActivePage('studio')}} aria-label="Home"><Home size={19}/><span>Home</span></button>
-        <button className={activePage==='music'?'active':''} onClick={()=>{setMobileMenu(null);setActivePage('music')}} aria-label="Music"><Disc3 size={19}/><span>Music</span></button>
-        <button className={mobileMenu==='create'?'active':''} onClick={()=>setMobileMenu(mobileMenu==='create'?null:'create')} aria-label="Create tools" aria-expanded={mobileMenu==='create'}><WandSparkles size={19}/><span>Create</span></button>
-        <button className={mobileMenu==='more'?'active':''} onClick={()=>setMobileMenu(mobileMenu==='more'?null:'more')} aria-label="More" aria-expanded={mobileMenu==='more'}><Menu size={19}/><span>More</span></button>
-        {mobileMenu && <div className="mobile-nav-sheet">
-          <div className="mobile-nav-sheet-head"><b>{mobileMenu==='create'?'CREATIVE TOOLS':'MORE'}</b><button onClick={()=>setMobileMenu(null)} aria-label="Close menu"><X size={17}/></button></div>
-          {mobileMenu==='create' ? <>
-            <button onClick={()=>{setActivePage('studio');setMobileMenu(null)}}><WandSparkles size={17}/> Create a track</button>
-            <button onClick={()=>{setActivePage('beatlab');setMobileMenu(null)}}><AudioLines size={17}/> Beat Lab</button>
-            <button onClick={()=>{setActivePage('artwork');setMobileMenu(null)}}><Sparkles size={17}/> Cover Art</button>
-          </> : <>
-            <button onClick={()=>{setActivePage('library');setMobileMenu(null)}}><Library size={17}/> My Library</button>
-            <button onClick={()=>{setActivePage('chat');setMobileMenu(null)}}><Bot size={17}/> VOC Assistant</button>
-            <button onClick={()=>{setActivePage('profile');setMobileMenu(null)}}><UserRound size={17}/> Profile</button>
-            <button onClick={()=>{setActivePage('settings');setMobileMenu(null)}}><Settings size={17}/> Settings</button>
-          </>}
+      <nav className="mobile-nav" aria-label="Main navigation">
+        <button className={activePage==='studio'?'active':''} onClick={()=>{setMobileMenu(null);setActivePage('studio')}} aria-label="Create"><WandSparkles size={20}/><span>Create</span></button>
+        <button className={activePage==='music'?'active':''} onClick={()=>{setMobileMenu(null);setActivePage('music')}} aria-label="Music"><Disc3 size={20}/><span>Music</span></button>
+        <button className={activePage==='beatlab'?'active':''} onClick={()=>{setMobileMenu(null);setActivePage('beatlab')}} aria-label="Beat Lab"><AudioLines size={20}/><span>Beat Lab</span></button>
+        <button className={activePage==='library'?'active':''} onClick={()=>{setMobileMenu(null);setActivePage('library')}} aria-label="Library"><Library size={20}/><span>Library</span></button>
+        <button className={mobileMenu==='more'?'active':''} onClick={()=>setMobileMenu(mobileMenu==='more'?null:'more')} aria-label="More" aria-expanded={mobileMenu==='more'}><Menu size={20}/><span>More</span></button>
+        {mobileMenu==='more' && <div className="mobile-nav-sheet">
+          <div className="mobile-nav-sheet-head"><b>MORE</b><button onClick={()=>setMobileMenu(null)} aria-label="Close menu"><X size={17}/></button></div>
+          <button onClick={()=>{setActivePage('artwork');setMobileMenu(null)}}><Sparkles size={17}/> Cover Art Studio</button>
+          <button onClick={()=>{setActivePage('chat');setMobileMenu(null)}}><Bot size={17}/> VOC Assistant</button>
+          <button onClick={()=>{setActivePage('profile');setMobileMenu(null)}}><UserRound size={17}/> Profile</button>
+          <button onClick={()=>{setActivePage('settings');setMobileMenu(null)}}><Settings size={17}/> Settings</button>
         </div>}
-      </div>
+      </nav>
       <div className="side-bottom">
         <div className="upgrade-card"><div className="upgrade-icon"><Sparkles size={16}/></div><b>Make something<br/>that sounds like you.</b><p>Your melody is the starting point.</p><div className="mini-wave">{Array.from({length:24},(_,i)=><i key={i} style={{height:`${8+(i*13)%25}px`}}/>)}</div></div>
         
