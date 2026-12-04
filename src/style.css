@@ -1711,3 +1711,16 @@ textarea{resize:vertical}
 .journey-step{position:relative;z-index:1;display:grid;justify-items:center;gap:7px;text-align:center;animation:journey-bob 3.5s ease-in-out infinite}.journey-step>span{width:34px;height:34px;display:grid;place-items:center;border:1px solid #bd8cff88;border-radius:50%;background:#191427;color:#d9b7ff;font-size:10px;font-weight:900;box-shadow:0 0 20px #9c5bff35}.journey-step>b{font-size:10px;letter-spacing:1.2px;color:#eee5fa}.journey-step>small{font-size:9px;color:#918ba1}@keyframes journey-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
 @media(max-width:700px){.landing-float-card{padding:8px}.landing-float-card b{font-size:9px}.landing-float-card small{font-size:7px}.float-card-assistant{left:0;top:5%}.float-card-art{right:0;bottom:5%}.landing-sound-core{width:84px;height:84px}.sound-core-center{width:42px;height:42px}.transformation-stage{grid-template-columns:1fr;gap:14px;padding:14px}.transform-beam{width:3px;height:38px;justify-self:center;background:linear-gradient(180deg,#9b5cff,#56d9ed)}.transform-beam i{left:-3px;top:0;animation-name:beam-travel-y}@keyframes beam-travel-y{from{top:0;opacity:0}15%{opacity:1}85%{opacity:1}to{top:100%;opacity:0}}.album-carousel-stage{height:260px}.album-carousel-track{width:154px;height:210px}.album-art>b{font-size:24px}.landing-journey{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 8px}.journey-line{top:28px;left:22%;right:22%}}
 @media(prefers-reduced-motion:reduce){.landing-particle-field i,.landing-float-card,.landing-sound-core *,.transform-wave i,.transform-beam i,.transform-layers i,.album-carousel-track,.journey-line i,.journey-step{animation:none!important}.transform-layers>div{opacity:1!important;transform:none!important}.transform-beam i{display:none}}
+
+
+/* Keep the Cover Art floating chip fully inside the hero visual */
+.landing-visual{overflow:visible;min-width:0}
+.landing-float-card.float-card-art{right:2%;bottom:8%;max-width:calc(100% - 20px);box-sizing:border-box}
+@media(max-width:700px){
+  .landing-float-card.float-card-art{right:4%;bottom:6%;max-width:calc(100% - 24px)}
+}
+@media(max-width:420px){
+  .landing-float-card.float-card-art{right:3%;bottom:4%;padding:7px 9px;gap:7px}
+  .landing-float-card.float-card-art b{font-size:8px}
+  .landing-float-card.float-card-art small{font-size:7px}
+}
