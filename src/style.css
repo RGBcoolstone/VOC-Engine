@@ -1425,9 +1425,9 @@ textarea{resize:vertical}
 }
 
 
-/* Final portrait-tablet navigation override.
-   Do not depend on pointer detection: Android tablets can report it inconsistently. */
-@media (orientation: portrait) and (max-width: 1200px) {
+/* Final tablet/mobile navigation override.
+   Apply in both orientations: Android tablets can report different viewport/orientation values. */
+@media (max-width: 1100px) {
   .app-shell {
     display: block !important;
     width: 100% !important;
