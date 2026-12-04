@@ -606,6 +606,7 @@ button:disabled{opacity:.6;cursor:wait}.account-pill{display:flex;align-items:ce
 .voc-chat-shell .chat-lock{padding:20px 18px 14px;text-align:center}
 .voc-chat-shell .chat-lock h2{margin:8px 0 5px;font-size:17px}
 .voc-chat-shell .chat-lock p{font-size:10px;color:#989aa8}
+.voc-songwriter-tools{padding:0 16px 14px;border-bottom:1px solid #ffffff12}.voc-songwriter-tools>span{display:block;margin-bottom:8px;color:#a9a2b7;font-size:9px;letter-spacing:1.2px}.voc-songwriter-tools>div{display:flex;flex-wrap:wrap;gap:7px}.voc-songwriter-tools button{border:1px solid #51415f;border-radius:999px;background:#211b2c;color:#e9d9fa;padding:7px 10px;font-size:10px;cursor:pointer}.voc-songwriter-tools button:hover{border-color:#b36ee5;background:#30213e}
 .voc-chat-messages{min-height:290px;max-height:52vh;overflow:auto;display:flex;flex-direction:column;gap:10px;padding:18px;border-top:1px solid #ffffff12}
 .chat-empty{margin:auto;max-width:320px;text-align:center;color:#898c9a;font-size:11px;line-height:1.7}
 .voc-chat-message{max-width:85%;padding:11px 13px;border:1px solid #343541;border-radius:12px;background:#1a1b26;color:#e1e1e8;font-size:11px;line-height:1.65;white-space:pre-wrap}
