@@ -874,6 +874,7 @@ export default function App() {
       <div className="side-label">WORKSPACE</div>
       <a className={`nav-item ${activePage==='studio'?'active':''}`} onClick={()=>setActivePage('studio')}><WandSparkles size={17}/> Create <span className="nav-dot"/></a>
       <a className={`nav-item ${activePage==='beatlab'?'active':''}`} onClick={()=>setActivePage('beatlab')}><AudioLines size={17}/> Beat Lab <span className="soon">NEW</span></a>
+       <a className={`nav-item ${activePage==='artwork'?'active':''}`} onClick={()=>setActivePage('artwork')}><Sparkles size={17}/> Cover Art <span className="soon">NEW</span></a>
       <a className={`nav-item ${activePage==='library' ? 'active' : ''}`} onClick={() => setActivePage('library')}><Library size={17}/> My Library <span className="library-count">{projects.length || ''}</span></a>
       <a className={`nav-item ${activePage==='music'?'active':''}`} onClick={()=>setActivePage('music')}><Disc3 size={17}/> Music <span className="soon">PLAY</span></a>
       <a className={`nav-item ${activePage==='profile'?'active':''}`} onClick={()=>setActivePage('profile')}><UserRound size={17}/> Profile</a>
