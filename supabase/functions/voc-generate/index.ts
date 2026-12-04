@@ -61,6 +61,20 @@ Deno.serve(async (req) => {
   if (!Array.isArray(transcription.note_events) || transcription.note_events.length === 0) return json(422, { error: "The reviewed melody contains no note events." });
   if (transcription.note_events.length > 2000) return json(422, { error: "This melody has too many note events for one generation request." });
 
+  // Resolve the private source audio server-side. The short-lived URL is sent only
+  // to the authenticated worker so it can preserve the original lead recording.
+  const { data: audioInput, error: audioInputError } = await admin.from("audio_inputs")
+    .select("id,storage_path,mime_type,file_size_bytes,duration_seconds")
+    .eq("id", transcription.audio_input_id)
+    .eq("project_id", project.id)
+    .eq("user_id", user.id)
+    .maybeSingle();
+  if (audioInputError || !audioInput) return json(404, { error: "The original melody audio could not be found." });
+  const { data: sourceAudio, error: sourceAudioError } = await admin.storage
+    .from("voc-audio")
+    .createSignedUrl(audioInput.storage_path, 15 * 60);
+  if (sourceAudioError || !sourceAudio?.signedUrl) return json(500, { error: "Could not securely prepare the original melody for generation." });
+
   const generationId = crypto.randomUUID();
   const genre = safeText(body.genre, "unspecified");
   const mood = safeText(body.mood, "unspecified");
@@ -108,6 +122,13 @@ Deno.serve(async (req) => {
       note_events: transcription.note_events,
       note_count: transcription.note_count,
       duration_seconds: transcription.audio_duration_seconds,
+      source_audio: {
+        url: sourceAudio.signedUrl,
+        mime_type: audioInput.mime_type,
+        file_size_bytes: audioInput.file_size_bytes,
+        duration_seconds: audioInput.duration_seconds,
+        download_before_url_expiry: true,
+      },
     },
     brief: { genre, mood, tempo_bpm: tempoBpm },
     output: {
@@ -116,7 +137,10 @@ Deno.serve(async (req) => {
       vocals: false,
       lyrics: false,
       preserve_reviewed_lead_melody: true,
+      source_lead_must_remain_untouched: true,
       generate_accompaniment: ["drums", "bass", "chords", "supporting_instruments"],
+      mix_original_lead_with_accompaniment: true,
+      validate_harmonic_fit_before_marking_complete: true,
     },
   };
 
