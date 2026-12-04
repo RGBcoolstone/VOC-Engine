@@ -478,10 +478,10 @@ export default function App() {
       }
       if (!started?.generationId) throw new Error(started?.error || 'Could not start beat generation.')
       const generationId = String(started.generationId)
-      const deadline = Date.now() + 15 * 60 * 1000
+      const deadline = Date.now() + 3 * 60 * 1000
       let completed = false
       while (Date.now() < deadline) {
-        await new Promise(resolve => window.setTimeout(resolve, 10000))
+        await new Promise(resolve => window.setTimeout(resolve, 8000))
         setPromptBeatStage('Composing your instrumental…')
         const { data: status, error: statusError } = await supabase.functions.invoke('voc-ace-generate', {
           body: { action: 'status', generationId },
@@ -536,10 +536,10 @@ export default function App() {
       const generationId = started.generationId as string
       let providerUsed: 'ace'|'mureka' = started.provider === 'mureka' ? 'mureka' : 'ace'
       if (started.provider === 'mureka') { setActiveMusicProvider('mureka'); setAceStage('ACE unavailable · Mureka backup started') }
-      const deadline = Date.now() + 15 * 60 * 1000
+      const deadline = Date.now() + 3 * 60 * 1000
       let completed = false
       while (Date.now() < deadline) {
-        await new Promise(resolve => window.setTimeout(resolve, 10000))
+        await new Promise(resolve => window.setTimeout(resolve, 8000))
         const { data: status, error: statusError } = await supabase.functions.invoke('voc-ace-generate', {
           body: { action: 'status', generationId },
         })
