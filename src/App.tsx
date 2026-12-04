@@ -77,6 +77,7 @@ export default function App() {
   const recordingChunksRef = useRef<Blob[]>([])
   const [notice, setNotice] = useState('')
   const [user, setUser] = useState<User | null>(null)
+  const [memberStats, setMemberStats] = useState<{ total_users: number; premium_users: number } | null>(null)
   const [activePage, setActivePage] = useState<'studio'|'beatlab'|'library'|'profile'|'settings'|'chat'|'music'|'lyrics'|'artwork'|'contact'|'terms'|'privacy'>('studio')
   const [musicCollection, setMusicCollection] = useState<MusicCollection>('rap')
   const [accountPlan, setAccountPlan] = useState<'free'|'echo'|'sonar'>('free')
@@ -267,6 +268,20 @@ export default function App() {
   function stopRecording() {
     if (mediaRecorderRef.current?.state === 'recording') mediaRecorderRef.current.stop()
   }
+
+  useEffect(() => {
+    if (!supabase) return
+    let active = true
+    const loadMemberStats = async () => {
+      const { data, error } = await supabase.rpc('get_public_member_stats')
+      if (!error && active && data?.[0]) {
+        setMemberStats({ total_users: Number(data[0].total_users), premium_users: Number(data[0].premium_users) })
+      }
+    }
+    void loadMemberStats()
+    const refresh = window.setInterval(() => { void loadMemberStats() }, 60000)
+    return () => { active = false; window.clearInterval(refresh) }
+  }, [])
 
   useEffect(() => {
     const client = supabase
@@ -776,6 +791,14 @@ export default function App() {
           <div className="visual-card"><div className="visual-card-top"><span><AudioLines size={16}/> VOC.ENGINE</span><small>MELODY INPUT</small></div><div className="waveform">{Array.from({length: 44},(_,i)=><i key={i} style={{height:(15+((i*17+Math.sin(i)*22)%66))+'%'}}/>)}</div><div className="visual-card-bottom"><span>YOUR IDEA</span><span>YOUR SOUND</span></div></div>
           <div className="float-tag tag-one"><span/> SOUND IN MOTION</div><div className="float-tag tag-two"><AudioLines size={14}/> CREATE YOUR WAY</div>
         </div>
+      </section>
+      <section className="member-stats" aria-label="VOC-Engine community statistics">
+        <div className="member-stats-heading"><span>THE VOC COMMUNITY</span><h2>Growing with every <em>idea.</em></h2><p>Real numbers from the VOC-Engine community.</p></div>
+        <div className="member-stats-grid">
+          <article className="member-stat-card"><span className="member-stat-icon"><UserRound size={19}/></span><strong>{memberStats ? memberStats.total_users.toLocaleString() : '—'}</strong><small>REGISTERED MEMBERS</small></article>
+          <article className="member-stat-card premium"><span className="member-stat-icon"><Sparkles size={19}/></span><strong>{memberStats ? memberStats.premium_users.toLocaleString() : '—'}</strong><small>PREMIUM MEMBERS</small></article>
+        </div>
+        <div className="member-stats-footnote">Live membership totals · Updated automatically</div>
       </section>
       <section className="landing-feature-carousel" aria-label="VOC-Engine premium feature showcase">
         <div><div className="landing-section-label">THE CREATIVE SUITE · ECHO + SONAR</div><h2>{['Meet VOC Assistant.','Write your next hook.','Build your visual identity.'][landingFeatureSlide]}</h2><p>{['A music-aware creative companion for arrangement ideas, production direction and songwriting feedback.','Turn a feeling, story or one-line idea into structured verses, hooks and bridges.','Generate a visual direction for your next single, EP or album cover.'][landingFeatureSlide]}</p><div className="landing-feature-controls">{['VOC Assistant','Lyrics Studio','Cover Art'].map((label,index)=><button key={label} aria-current={landingFeatureSlide===index} onClick={()=>setLandingFeatureSlide(index)}>{label}</button>)}</div></div>
