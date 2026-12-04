@@ -743,7 +743,7 @@ export default function App() {
         <div className="landing-visual" aria-label="Abstract neon audio waveform artwork">
           <div className="visual-glow glow-red"/><div className="visual-glow glow-blue"/>
           <div className="visual-orbit orbit-a"/><div className="visual-orbit orbit-b"/>
-          <div className="visual-card"><div className="visual-card-top"><span><AudioLines size={16}/> VOC.ENGINE</span><small>MELODY INPUT</small></div><div className="waveform">{Array.from({length: 44},(_,i)=><i key={i} style={{height:(15+((i*17+Math.sin(i)*22)%66))+'%'}}/>)}</div><div className="visual-card-bottom"><span>YOUR IDEA</span><span>YOUR SOUND</span></div></div>
+          <div className="visual-card"><div className="visual-card-top"><span><AudioLines size={16}/> VOC.ENGINE</span><small>MELODY INPUT</small></div><div className="waveform" aria-label="Animated sound waveform" role="img">{Array.from({length: 52},(_,i)=><i key={i} style={{height:(12+((i*17+Math.sin(i)*22)%70))+'%',animationDelay:`-${(i%13)*0.11}s`,animationDuration:`${0.72+(i%5)*0.14}s`}}/>)}</div><div className="visual-card-bottom"><span>YOUR IDEA</span><span>YOUR SOUND</span></div></div>
           <div className="float-tag tag-one"><span/> SOUND IN MOTION</div><div className="float-tag tag-two"><AudioLines size={14}/> CREATE YOUR WAY</div>
         </div>
       </section>
