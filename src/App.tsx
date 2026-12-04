@@ -144,6 +144,7 @@ export default function App() {
   const [usageRefreshKey, setUsageRefreshKey] = useState(0)
   const [projects, setProjects] = useState<SavedProject[]>([])
   const fileRef = useRef<HTMLInputElement>(null)
+  const contentRef = useRef<HTMLElement | null>(null)
 
   useEffect(() => {
     if (typeof window === 'undefined' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
@@ -719,6 +720,16 @@ export default function App() {
     setNotice(error ? error.message : 'You have signed out.')
   }
 
+  useEffect(() => {
+    const page = contentRef.current
+    if (!page || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    page.classList.remove('page-enter')
+    void page.offsetWidth
+    page.classList.add('page-enter')
+    const finish = window.setTimeout(() => page.classList.remove('page-enter'), 900)
+    return () => window.clearTimeout(finish)
+  }, [activePage])
+
   return showLanding ? <div className={`landing-page theme-${theme}${landingLeaving ? " landing-page-exit" : ""}`}>
     
     <InstallBanner/>
@@ -861,7 +872,7 @@ export default function App() {
       <InstallBanner/>
       <header className="topbar"><div className="breadcrumb">Workspace <span>/</span> <b>{activePage==='library' ? 'My Library' : activePage==='studio' ? 'Create' : activePage[0].toUpperCase()+activePage.slice(1)}</b></div><div className="top-actions">
         <div className="sound-nav-controls" aria-label="Ambient sound controls"><select aria-label="Choose ambient sound" value={ambience} onChange={e=>changeAmbience(e.target.value as 'off'|'piano'|'guitar')}><option value="off">Sound off</option><option value="piano">Slow piano</option><option value="guitar">Guitar-style ambience</option></select><button type="button" onClick={()=>ambiencePlaying?stopAmbience():void startAmbience()} aria-label={ambiencePlaying?'Stop ambience':'Play ambience'} title={ambiencePlaying?'Stop ambience':'Play ambience'}><Volume2 size={16}/><span>{ambiencePlaying?'Pause':'Listen'}</span></button></div><button className="account-pill" onClick={returnToLanding}>Home</button><span className="status"><i/> STUDIO PREVIEW</span>{user ? <button className="account-pill" onClick={signOut}>{user.email} · Sign out</button> : <button className="account-pill" onClick={()=>{setAuthMode('signin');setAuthOpen(true)}}>Sign in <LogIn size={14}/></button>}<button className="icon-btn" aria-label="Open studio guide" title="How to use VOC-Engine" onClick={()=>{setTutorialStep(0);setTutorialOpen(true)}}><CircleHelp size={18}/></button></div></header>
-      <section className={`content ${accountPlan!=='free'?'premium-motion':''} studio-theme-${theme}`}>
+      <section ref={contentRef} className={`content ${accountPlan!=='free'?'premium-motion':''} studio-theme-${theme}`}>
         {activePage==='beatlab' && <BeatLab/>}
         {activePage==='music' && <section className="music-hub">
           <div className="music-heading"><div><div className="eyebrow">VOC LISTENING ROOM</div><h1>Music, without leaving the studio.</h1><p>Explore Spotify playlists while you build your next sound. Choose a lane and press play.</p></div><span className="music-provider"><Disc3 size={16}/> POWERED BY SPOTIFY</span></div>
