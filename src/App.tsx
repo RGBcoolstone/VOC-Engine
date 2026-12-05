@@ -545,12 +545,14 @@ export default function App() {
       const { data, error } = await supabase.functions.invoke('paystack-verify', { body: { reference } })
       if (!active) return
       if (error || !data?.success) {
-        setNotice(data?.error || 'Payment verification is pending. Your plan will update once Paystack confirms it.')
-      } else {
-        setNotice('Payment confirmed. Welcome to VOC-Engine ' + String(data.plan).toUpperCase() + '!')
-        setAccountPlan(data.plan === 'echo' || data.plan === 'sonar' ? data.plan : 'free')
-        setUsageRefreshKey(value => value + 1)
+        // Keep the reference in the URL so the customer can retry verification
+        // by refreshing after Paystack finishes processing the payment.
+        setNotice(data?.error || 'Payment verification is pending. Refresh this page in a moment to retry. Your plan will only activate after Paystack confirms payment.')
+        return
       }
+      setNotice('Payment confirmed. Welcome to VOC-Engine ' + String(data.plan).toUpperCase() + '!')
+      setAccountPlan(data.plan === 'echo' || data.plan === 'sonar' ? data.plan : 'free')
+      setUsageRefreshKey(value => value + 1)
       params.delete('billing')
       params.delete('reference')
       params.delete('trxref')
