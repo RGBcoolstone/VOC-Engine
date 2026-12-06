@@ -2032,3 +2032,7 @@ html,body,#root{max-width:100%;overflow-x:clip}
 .admin-updated { margin:0; color:#8e98ae; font-size:.75rem; line-height:1.5; }
 @media(max-width:900px) { .admin-metric-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media(max-width:560px) { .admin-dashboard { gap:16px; } .admin-metric { padding:14px; } .admin-metric strong { font-size:1.8rem; } .admin-filters { width:100%; } .admin-filters input,.admin-filters select { flex:1; width:100%; } .admin-heading-row .account-pill { width:100%; justify-content:center; } }
+
+.admin-reconcile-note { display:flex; flex-direction:column; gap:5px; padding:13px 16px; border:1px solid rgba(106,177,255,.24); border-radius:12px; background:rgba(85,145,255,.07); }
+.admin-reconcile-note strong { color:#b9d9ff; font-size:.84rem; }
+.admin-reconcile-note span { color:#a7b4ca; font-size:.78rem; line-height:1.5; }
