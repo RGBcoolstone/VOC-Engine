@@ -15,6 +15,7 @@ const moods = ['Dreamy', 'Dark', 'Energetic', 'Melancholic', 'Confident', 'Chill
 type SavedProject = { id: string; title: string; genre: string | null; mood: string | null; prompt?: string | null; created_at: string }
 type SavedTranscription = TranscriptionResult & { id: string; status: string; reviewed_at?: string | null }
 type MusicCollection = 'rap'|'trap'|'drill'|'guitar'
+type BillingRecord = { id:string; plan:string; status:string; amount_kobo:number; provider_reference:string; created_at:string; updated_at:string; account_label:string }
 const musicCollections: Record<MusicCollection,{label:string;description:string;playlist:string}> = {
  rap:{label:'RapCaviar',description:'Current rap and hip-hop picks, updated by Spotify.',playlist:'37i9dQZF1DX0XUsuxWHRQd'},
  trap:{label:'Trap & Hip-Hop',description:'A rotating mix of trap, rap, hip-hop and global urban sounds.',playlist:'1bH78PRex0RvJP8eDiUe44'},
@@ -78,7 +79,12 @@ export default function App() {
   const [notice, setNotice] = useState('')
   const [user, setUser] = useState<User | null>(null)
   const [memberStats, setMemberStats] = useState<{ total_users: number; premium_users: number } | null>(null)
-  const [activePage, setActivePage] = useState<'studio'|'beatlab'|'library'|'profile'|'settings'|'chat'|'music'|'lyrics'|'artwork'|'contact'|'terms'|'privacy'>('studio')
+  const [adminBilling, setAdminBilling] = useState<{ summary: { total_attempts:number; pending:number; active:number; past_due:number; cancelled:number; expired:number; pending_value_kobo:number; active_value_kobo:number; distinct_accounts:number }; records: BillingRecord[]; generated_at:string } | null>(null)
+  const [adminBillingBusy, setAdminBillingBusy] = useState(false)
+  const [adminBillingError, setAdminBillingError] = useState('')
+  const [adminBillingFilter, setAdminBillingFilter] = useState('all')
+  const [adminBillingSearch, setAdminBillingSearch] = useState('')
+  const [activePage, setActivePage] = useState<'studio'|'beatlab'|'library'|'profile'|'settings'|'chat'|'music'|'lyrics'|'artwork'|'contact'|'terms'|'privacy'|'admin'>('studio')
   const [mobileMenu, setMobileMenu] = useState<'create'|'more'|null>(null)
   const [musicCollection, setMusicCollection] = useState<MusicCollection>('rap')
   const [accountPlan, setAccountPlan] = useState<'free'|'echo'|'sonar'>('free')
@@ -562,6 +568,25 @@ export default function App() {
     return () => { active = false }
   }, [user])
 
+  async function loadAdminBilling() {
+    if (!supabase || !user || !isFounder) {
+      setAdminBillingError('Founder access is required to view billing records.')
+      return
+    }
+    setAdminBillingBusy(true)
+    setAdminBillingError('')
+    try {
+      const { data, error } = await supabase.functions.invoke('admin-billing', { body: {} })
+      if (error) throw error
+      if (!data?.summary || !Array.isArray(data.records)) throw new Error(data?.error || 'Billing data could not be loaded.')
+      setAdminBilling(data)
+    } catch (error) {
+      setAdminBillingError(error instanceof Error ? error.message : 'Could not load billing records.')
+    } finally {
+      setAdminBillingBusy(false)
+    }
+  }
+
   function enterStudio() {
     if (landingLeaving) return
     setLandingLeaving(true)
@@ -848,6 +873,7 @@ export default function App() {
       <a className={`nav-item ${activePage==='chat'?'active':''}`} onClick={()=>setActivePage('chat')}><Bot size={17}/> VOC Assistant <span className="soon">{isFounder?'FOUNDER':accountPlan==='free'?'PRO':'AI'}</span></a>
       <a className={`nav-item ${activePage==='profile'?'active':''}`} onClick={()=>setActivePage('profile')}><UserRound size={17}/> Profile</a>
       <a className={`nav-item ${activePage==='settings'?'active':''}`} onClick={()=>setActivePage('settings')}><Settings size={17}/> Settings</a>
+      {isFounder && <a className={`nav-item ${activePage==='admin'?'active':''}`} onClick={()=>{setActivePage('admin');void loadAdminBilling()}}><ShieldCheck size={17}/> Admin <span className="soon">OWNER</span></a>}
 
       <div className="side-bottom">
         <div className="upgrade-card"><div className="upgrade-icon"><Sparkles size={16}/></div><b>Make something<br/>that sounds like you.</b><p>Your melody is the starting point.</p><div className="mini-wave">{Array.from({length:24},(_,i)=><i key={i} style={{height:`${8+(i*13)%25}px`}}/>)}</div></div>
@@ -868,6 +894,7 @@ export default function App() {
           <button onClick={()=>{setActivePage('chat');setMobileMenu(null)}}><Bot size={17}/> VOC Assistant</button>
           <button onClick={()=>{setActivePage('profile');setMobileMenu(null)}}><UserRound size={17}/> Profile</button>
           <button onClick={()=>{setActivePage('settings');setMobileMenu(null)}}><Settings size={17}/> Settings</button>
+          {isFounder && <button onClick={()=>{setActivePage('admin');setMobileMenu(null);void loadAdminBilling()}}><ShieldCheck size={17}/> Admin dashboard</button>}
         </div>}
       </nav>
     <main className="main">
@@ -875,6 +902,27 @@ export default function App() {
       <header className="topbar"><div className="breadcrumb">Workspace <span>/</span> <b>{activePage==='library' ? 'My Library' : activePage==='studio' ? 'Create' : activePage[0].toUpperCase()+activePage.slice(1)}</b></div><div className="top-actions">
         <div className="sound-nav-controls" aria-label="Ambient sound controls"><select aria-label="Choose ambient sound" value={ambience} onChange={e=>changeAmbience(e.target.value as 'off'|'piano'|'guitar')}><option value="off">Sound off</option><option value="piano">Slow piano</option><option value="guitar">Guitar-style ambience</option></select><button type="button" onClick={()=>ambiencePlaying?stopAmbience():void startAmbience()} aria-label={ambiencePlaying?'Stop ambience':'Play ambience'} title={ambiencePlaying?'Stop ambience':'Play ambience'}><Volume2 size={16}/><span>{ambiencePlaying?'Pause':'Listen'}</span></button></div><button className="account-pill" onClick={returnToLanding}>Home</button><span className="status"><i/> STUDIO PREVIEW</span>{user ? <button className="account-pill" onClick={signOut}>{user.email} · Sign out</button> : <button className="account-pill" onClick={()=>{setAuthMode('signin');setAuthOpen(true)}}>Sign in <LogIn size={14}/></button>}<button className="icon-btn" aria-label="Open studio guide" title="How to use VOC-Engine" onClick={()=>{setTutorialStep(0);setTutorialOpen(true)}}><CircleHelp size={18}/></button></div></header>
       <section ref={contentRef} data-page={activePage} className={`content ${accountPlan!=='free'?'premium-motion':''} studio-theme-${theme}`}>
+        {activePage==='admin' && <section className="account-page panel admin-dashboard">
+          {!isFounder ? <><div className="eyebrow">RESTRICTED AREA</div><h1>Access denied</h1><p>Founder access is required.</p></> : <>
+            <div className="admin-heading-row"><div><div className="eyebrow">COOLSTONE INNOVATES · CONTROL ROOM</div><h1>Admin dashboard</h1><p>Monitor subscriptions and Paystack checkout activity.</p></div><button className="account-pill" onClick={()=>void loadAdminBilling()} disabled={adminBillingBusy}><span className={adminBillingBusy?'admin-spin':''}>↻</span> {adminBillingBusy?'Refreshing…':'Refresh data'}</button></div>
+            {adminBillingError && <div className="admin-error" role="alert">{adminBillingError}</div>}
+            {adminBillingBusy && !adminBilling && <div className="admin-empty">Loading secure billing records…</div>}
+            {adminBilling && <>
+              <div className="admin-metric-grid">
+                <article className="admin-metric"><span>CHECKOUT ATTEMPTS</span><strong>{adminBilling.summary.total_attempts}</strong><small>{adminBilling.summary.distinct_accounts} distinct accounts in latest 200 records</small></article>
+                <article className="admin-metric pending"><span>PENDING</span><strong>{adminBilling.summary.pending}</strong><small>₦{(adminBilling.summary.pending_value_kobo/100).toLocaleString('en-NG')}</small></article>
+                <article className="admin-metric active"><span>ACTIVE SUBSCRIPTIONS</span><strong>{adminBilling.summary.active}</strong><small>₦{(adminBilling.summary.active_value_kobo/100).toLocaleString('en-NG')} recorded amount</small></article>
+                <article className="admin-metric"><span>PAST DUE / CANCELLED / EXPIRED</span><strong>{adminBilling.summary.past_due+adminBilling.summary.cancelled+adminBilling.summary.expired}</strong><small>{adminBilling.summary.past_due} past due · {adminBilling.summary.cancelled} cancelled · {adminBilling.summary.expired} expired</small></article>
+              </div>
+              <div className="admin-table-toolbar"><div><h2>Billing activity</h2><p>Latest 200 Paystack subscription records. A pending attempt is not revenue.</p></div><div className="admin-filters"><input aria-label="Search billing records" value={adminBillingSearch} onChange={e=>setAdminBillingSearch(e.target.value)} placeholder="Search reference or account"/><select aria-label="Filter billing status" value={adminBillingFilter} onChange={e=>setAdminBillingFilter(e.target.value)}><option value="all">All statuses</option><option value="pending">Pending</option><option value="active">Active</option><option value="past_due">Past due</option><option value="cancelled">Cancelled</option><option value="expired">Expired</option></select></div></div>
+              <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Account</th><th>Plan</th><th>Amount</th><th>Status</th><th>Reference</th><th>Created</th></tr></thead><tbody>
+                {adminBilling.records.filter(record=>(adminBillingFilter==='all'||record.status===adminBillingFilter)&&(`${record.provider_reference} ${record.account_label} ${record.plan}`.toLowerCase().includes(adminBillingSearch.toLowerCase()))).map(record=><tr key={record.id}><td>{record.account_label}</td><td><span className="admin-plan">{record.plan.toUpperCase()}</span></td><td>₦{(Number(record.amount_kobo)/100).toLocaleString('en-NG')}</td><td><span className={`admin-status ${record.status}`}>{record.status.replace('_',' ')}</span></td><td><code title={record.provider_reference}>{record.provider_reference}</code></td><td>{new Date(record.created_at).toLocaleString('en-NG',{dateStyle:'medium',timeStyle:'short'})}</td></tr>)}
+                {adminBilling.records.filter(record=>(adminBillingFilter==='all'||record.status===adminBillingFilter)&&(`${record.provider_reference} ${record.account_label} ${record.plan}`.toLowerCase().includes(adminBillingSearch.toLowerCase()))).length===0 && <tr><td colSpan={6} className="admin-empty">No billing records match this filter.</td></tr>}
+              </tbody></table></div>
+              <p className="admin-updated">Last refreshed: {new Date(adminBilling.generated_at).toLocaleString('en-NG',{dateStyle:'medium',timeStyle:'short'})}. Revenue totals are based on subscription records, not independent Paystack settlement reconciliation.</p>
+            </>}
+          </>}
+        </section>}
         {activePage==='beatlab' && <BeatLab/>}
         {activePage==='music' && <section className="music-hub">
           <div className="music-heading"><div><div className="eyebrow">VOC LISTENING ROOM</div><h1>Music, without leaving the studio.</h1><p>Explore Spotify playlists while you build your next sound. Choose a lane and press play.</p></div><span className="music-provider"><Disc3 size={16}/> POWERED BY SPOTIFY</span></div>
