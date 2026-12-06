@@ -1994,3 +1994,41 @@ html,body,#root{max-width:100%;overflow-x:clip}
   .content.page-enter>*{animation:none!important;filter:none!important}
   .content::after{animation:none!important}
 }
+
+
+/* Founder billing control room */
+.admin-dashboard { display: grid; gap: 22px; }
+.admin-heading-row,.admin-table-toolbar { display:flex; align-items:flex-start; justify-content:space-between; gap:18px; flex-wrap:wrap; }
+.admin-heading-row h1 { margin:7px 0 6px; font-size:clamp(2rem,4vw,3.2rem); letter-spacing:-.045em; }
+.admin-heading-row p,.admin-table-toolbar p { margin:0; color:var(--muted,#9ba3b8); }
+.admin-heading-row .account-pill { display:inline-flex; align-items:center; gap:9px; }
+.admin-spin { display:inline-block; animation:admin-spin .8s linear infinite; }
+@keyframes admin-spin { to { transform:rotate(360deg); } }
+.admin-metric-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:13px; }
+.admin-metric { min-width:0; padding:19px; border:1px solid rgba(255,255,255,.09); border-radius:17px; background:linear-gradient(145deg,rgba(255,255,255,.055),rgba(255,255,255,.018)); }
+.admin-metric span { display:block; color:#aab1c4; font-size:.68rem; letter-spacing:.09em; font-weight:800; }
+.admin-metric strong { display:block; margin:13px 0 5px; font-size:2.15rem; line-height:1; color:#f6f7ff; }
+.admin-metric small { color:#929bb1; font-size:.76rem; }
+.admin-metric.pending strong { color:#ffc46d; }
+.admin-metric.active strong { color:#71e2b0; }
+.admin-table-toolbar { align-items:flex-end; }
+.admin-table-toolbar h2 { margin:0 0 5px; font-size:1.25rem; }
+.admin-table-toolbar p { font-size:.82rem; }
+.admin-filters { display:flex; gap:9px; flex-wrap:wrap; }
+.admin-filters input,.admin-filters select { min-height:42px; max-width:100%; padding:0 12px; color:inherit; background:rgba(255,255,255,.055); border:1px solid rgba(255,255,255,.13); border-radius:10px; }
+.admin-filters input { width:min(260px,65vw); }
+.admin-table-wrap { width:100%; overflow:auto; border:1px solid rgba(255,255,255,.1); border-radius:14px; }
+.admin-table { width:100%; min-width:820px; border-collapse:collapse; text-align:left; font-size:.82rem; }
+.admin-table th { padding:13px 14px; color:#9da7bd; background:rgba(255,255,255,.045); font-size:.67rem; letter-spacing:.08em; white-space:nowrap; }
+.admin-table td { padding:14px; border-top:1px solid rgba(255,255,255,.07); color:#e8eaf2; white-space:nowrap; }
+.admin-table code { color:#aab6d5; font-size:.73rem; }
+.admin-plan { font-weight:800; letter-spacing:.07em; font-size:.72rem; }
+.admin-status { display:inline-flex; padding:5px 9px; border-radius:999px; background:rgba(255,255,255,.08); text-transform:capitalize; font-size:.72rem; font-weight:750; }
+.admin-status.pending { color:#ffc46d; background:rgba(255,181,71,.11); }
+.admin-status.active { color:#71e2b0; background:rgba(68,214,153,.1); }
+.admin-status.cancelled,.admin-status.expired,.admin-status.past_due { color:#ff9a9a; background:rgba(255,100,100,.1); }
+.admin-empty { padding:24px; color:#9da7bd; text-align:center; }
+.admin-error { padding:12px 15px; color:#ffb0b0; border:1px solid rgba(255,100,100,.24); border-radius:12px; background:rgba(255,80,80,.08); }
+.admin-updated { margin:0; color:#8e98ae; font-size:.75rem; line-height:1.5; }
+@media(max-width:900px) { .admin-metric-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media(max-width:560px) { .admin-dashboard { gap:16px; } .admin-metric { padding:14px; } .admin-metric strong { font-size:1.8rem; } .admin-filters { width:100%; } .admin-filters input,.admin-filters select { flex:1; width:100%; } .admin-heading-row .account-pill { width:100%; justify-content:center; } }
