@@ -908,6 +908,7 @@ export default function App() {
             {adminBillingError && <div className="admin-error" role="alert">{adminBillingError}</div>}
             {adminBillingBusy && !adminBilling && <div className="admin-empty">Loading secure billing records…</div>}
             {adminBilling && <>
+              {adminBilling.reconciliation && <div className="admin-reconcile-note"><strong>Paystack reconciliation just ran</strong><span>{adminBilling.reconciliation.checked} pending references checked · {adminBilling.reconciliation.activated} activated · {adminBilling.reconciliation.cancelled} failed/abandoned closed · {adminBilling.reconciliation.unchanged} still awaiting payment · {adminBilling.reconciliation.errors} verification errors</span></div>}
               <div className="admin-metric-grid">
                 <article className="admin-metric"><span>CHECKOUT ATTEMPTS</span><strong>{adminBilling.summary.total_attempts}</strong><small>{adminBilling.summary.distinct_accounts} distinct accounts in latest 200 records</small></article>
                 <article className="admin-metric pending"><span>PENDING</span><strong>{adminBilling.summary.pending}</strong><small>₦{(adminBilling.summary.pending_value_kobo/100).toLocaleString('en-NG')}</small></article>
