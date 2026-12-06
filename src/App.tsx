@@ -79,7 +79,7 @@ export default function App() {
   const [notice, setNotice] = useState('')
   const [user, setUser] = useState<User | null>(null)
   const [memberStats, setMemberStats] = useState<{ total_users: number; premium_users: number } | null>(null)
-  const [adminBilling, setAdminBilling] = useState<{ summary: { total_attempts:number; pending:number; active:number; past_due:number; cancelled:number; expired:number; pending_value_kobo:number; active_value_kobo:number; distinct_accounts:number }; records: BillingRecord[]; generated_at:string } | null>(null)
+  const [adminBilling, setAdminBilling] = useState<{ summary: { total_attempts:number; pending:number; active:number; past_due:number; cancelled:number; expired:number; pending_value_kobo:number; active_value_kobo:number; distinct_accounts:number }; records: BillingRecord[]; generated_at:string; reconciliation?:{checked:number;activated:number;cancelled:number;unchanged:number;errors:number} } | null>(null)
   const [adminBillingBusy, setAdminBillingBusy] = useState(false)
   const [adminBillingError, setAdminBillingError] = useState('')
   const [adminBillingFilter, setAdminBillingFilter] = useState('all')
